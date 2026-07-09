@@ -1,0 +1,187 @@
+<view class="page">
+  <view class="device-hero" style="background: linear-gradient(135deg, {{device.style.color || '#6366f1'}} 0%, {{device.style.color || '#6366f1'}}cc 100%);">
+    <view class="hero-bg"></view>
+    
+    <view class="nav-bar">
+      <view class="nav-btn" bindtap="onBack">
+        <text class="nav-icon">‹</text>
+      </view>
+      <text class="nav-title">设备详情</text>
+      <view class="nav-btn" bindtap="onEdit">
+        <text class="nav-icon-sm">✏️</text>
+      </view>
+    </view>
+
+    <view class="device-info">
+      <view class="device-icon-wrap">
+        <text class="device-icon">{{device.icon || '🔌'}}</text>
+        <view class="device-glow"></view>
+      </view>
+      <text class="device-name">{{device.name}}</text>
+      <view class="device-status">
+        <view class="status-indicator {{device.state ? 'on' : ''}}">
+          <view class="status-dot"></view>
+          <view class="status-pulse" wx:if="{{device.state}}"></view>
+        </view>
+        <text class="status-text">{{device.state ? '运行中' : '已关闭'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="page-content">
+    <view class="control-card">
+      <view class="card-header">
+        <view class="header-dot"></view>
+        <text class="card-title">{{device.type === 'sensor' ? '实时读数' : '设备控制'}}</text>
+      </view>
+
+      <!-- 传感器读数面板 -->
+      <view class="sensor-panel" wx:if="{{device.type === 'sensor'}}">
+        <view class="sensor-display" style="background: linear-gradient(135deg, {{device.style.color || '#13c2c2'}} 0%, {{device.style.color || '#13c2c2'}}cc 100%);">
+          <view class="sensor-display-icon">{{device.icon || '📊'}}</view>
+          <view class="sensor-display-value">
+            <text class="sensor-num">{{device.value !== undefined ? device.value : '--'}}</text>
+            <text class="sensor-unit">{{device.unit || ''}}</text>
+          </view>
+          <view class="sensor-display-status">
+            <view class="status-indicator {{device.online ? 'on' : ''}}">
+              <view class="status-dot"></view>
+            </view>
+            <text class="sensor-status-text">{{device.online ? '在线监测中' : '设备离线'}}</text>
+          </view>
+        </view>
+
+        <!-- 模拟输入通道列表 -->
+        <view class="ai-channels" wx:if="{{device.ai && device.ai.length > 0}}">
+          <view class="ai-channel" wx:for="{{device.ai}}" wx:key="io">
+            <view class="ai-channel-header">
+              <text class="ai-channel-name">{{item.name || ('通道' + item.io)}}</text>
+              <text class="ai-channel-io">IO:{{item.io}}</text>
+            </view>
+            <view class="ai-channel-value">
+              <text class="ai-num">{{item.value}}</text>
+              <text class="ai-unit">{{item.unit || device.unit || ''}}</text>
+            </view>
+          </view>
+        </view>
+
+        <text class="control-hint">传感器数据自动采集，无需手动操作</text>
+      </view>
+
+      <!-- 开关设备控制 -->
+      <view class="slider-control" wx:elif="{{device.style.type === 'slider'}}">
+        <view class="slider-track" bindtap="onToggle">
+          <view class="slider-fill {{device.state ? 'on' : ''}}" 
+                style="width: {{device.state ? '100%' : '0%'}}; background: linear-gradient(135deg, {{device.style.color || '#6366f1'}} 0%, {{device.style.color || '#6366f1'}}cc 100%);"></view>
+          <view class="slider-thumb {{device.state ? 'on' : ''}}"
+                style="left: {{device.state ? 'calc(100% - 80rpx)' : '8rpx'}};">
+          </view>
+        </view>
+        <text class="control-hint">{{device.state ? '点击关闭设备' : '点击开启设备'}}</text>
+      </view>
+
+      <view class="button-control" wx:elif="{{device.style.type === 'button'}}">
+        <view class="power-button {{device.state ? 'on' : ''}}" bindtap="onToggle" style="--btn-color: {{device.style.color || '#6366f1'}};">
+          <view class="power-inner">
+            <text class="power-icon">{{device.state ? '⏻' : '⏻'}}</text>
+          </view>
+          <view class="power-ring" wx:if="{{device.state}}"></view>
+        </view>
+        <text class="control-hint">{{device.state ? '点击关闭设备' : '点击开启设备'}}</text>
+      </view>
+
+      <view class="knob-control" wx:else>
+        <view class="knob {{device.state ? 'on' : ''}}" bindtap="onToggle" style="--knob-color: {{device.style.color || '#6366f1'}};">
+          <view class="knob-outer"></view>
+          <view class="knob-inner">
+            <view class="knob-indicator"></view>
+          </view>
+        </view>
+        <text class="control-hint">{{device.state ? '点击关闭设备' : '点击开启设备'}}</text>
+      </view>
+    </view>
+
+    <view class="info-card">
+      <view class="card-header">
+        <view class="header-dot" style="background: #10b981;"></view>
+        <text class="card-title">基本信息</text>
+      </view>
+
+      <view class="info-list">
+        <view class="info-row">
+          <view class="info-label-wrap">
+            <text class="info-icon">📋</text>
+            <text class="info-label">设备类型</text>
+          </view>
+          <text class="info-value">{{typeText}}</text>
+        </view>
+
+        <view class="info-row">
+          <view class="info-label-wrap">
+            <text class="info-icon">🔢</text>
+            <text class="info-label">设备UNID</text>
+          </view>
+          <text class="info-value copy" bindtap="onCopyUnid">{{device.unid}}</text>
+        </view>
+
+        <view class="info-row">
+          <view class="info-label-wrap">
+            <text class="info-icon">📡</text>
+            <text class="info-label">通道号</text>
+          </view>
+          <text class="info-value">{{device.channel}}</text>
+        </view>
+
+        <view class="info-row">
+          <view class="info-label-wrap">
+            <text class="info-icon">📁</text>
+            <text class="info-label">分组</text>
+          </view>
+          <text class="info-value">{{device.group || '默认分组'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="info-card">
+      <view class="card-header">
+        <view class="header-dot" style="background: #f59e0b;"></view>
+        <text class="card-title">外观设置</text>
+      </view>
+
+      <view class="info-list">
+        <view class="info-row">
+          <view class="info-label-wrap">
+            <text class="info-icon">🎯</text>
+            <text class="info-label">图标</text>
+          </view>
+          <text class="info-value">{{device.icon || '🔌'}}</text>
+        </view>
+
+        <view class="info-row">
+          <view class="info-label-wrap">
+            <text class="info-icon">🎛️</text>
+            <text class="info-label">控制样式</text>
+          </view>
+          <text class="info-value">{{styleText}}</text>
+        </view>
+
+        <view class="info-row">
+          <view class="info-label-wrap">
+            <text class="info-icon">🎨</text>
+            <text class="info-label">主题颜色</text>
+          </view>
+          <view class="color-preview">
+            <view class="color-dot" style="background: {{device.style.color}};"></view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="danger-zone">
+      <button class="delete-btn" bindtap="onDelete">
+        <text class="delete-icon">🗑️</text>
+        删除设备
+      </button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,406 @@
+/* 添加规则页面样式 */
+.container {
+  min-height: 100vh;
+  background-color: #f5f7fa;
+  padding-bottom: 160rpx;
+}
+
+/* 导航栏 */
+.nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 88rpx;
+  padding: 0 32rpx;
+  background-color: #ffffff;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.nav-back {
+  font-size: 48rpx;
+  color: #333333;
+  font-weight: 300;
+}
+
+.nav-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #333333;
+}
+
+.nav-delete {
+  font-size: 36rpx;
+}
+
+/* 规则类型切换 */
+.rule-type-section {
+  padding: 24rpx 32rpx;
+  background-color: #ffffff;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.type-tabs {
+  display: flex;
+  gap: 16rpx;
+}
+
+.type-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20rpx;
+  background-color: #f5f5f5;
+  border-radius: 16rpx;
+  border: 4rpx solid transparent;
+  transition: all 0.2s ease;
+}
+
+.type-tab.active {
+  background-color: #e6f7ff;
+  border-color: #1890ff;
+}
+
+.type-icon {
+  font-size: 36rpx;
+  margin-bottom: 8rpx;
+}
+
+.type-name {
+  font-size: 24rpx;
+  color: #666666;
+}
+
+.type-tab.active .type-name {
+  color: #1890ff;
+}
+
+/* 表单 */
+.rule-form {
+  padding: 24rpx;
+}
+
+.form-card {
+  background-color: #ffffff;
+  border-radius: 20rpx;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+}
+
+.form-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #333333;
+  margin-bottom: 28rpx;
+}
+
+.form-item {
+  margin-bottom: 28rpx;
+}
+
+.form-item:last-child {
+  margin-bottom: 0;
+}
+
+.form-label {
+  display: block;
+  font-size: 26rpx;
+  color: #666666;
+  margin-bottom: 16rpx;
+}
+
+.form-input {
+  width: 100%;
+  height: 88rpx;
+  padding: 0 24rpx;
+  background-color: #f5f5f5;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  box-sizing: border-box;
+}
+
+.form-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 88rpx;
+  padding: 0 24rpx;
+  background-color: #f5f5f5;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  color: #333333;
+}
+
+.picker-arrow {
+  font-size: 36rpx;
+  color: #999999;
+}
+
+/* 图标选择器 */
+.icon-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.icon-item {
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  background-color: #f5f5f5;
+  border-radius: 16rpx;
+  border: 4rpx solid transparent;
+}
+
+.icon-item.active {
+  background-color: #e6f7ff;
+  border-color: #1890ff;
+}
+
+/* 重复选择器 */
+.repeat-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.repeat-item {
+  padding: 16rpx 24rpx;
+  background-color: #f5f5f5;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  color: #666666;
+  border: 4rpx solid transparent;
+}
+
+.repeat-item.active {
+  background-color: #e6f7ff;
+  border-color: #1890ff;
+  color: #1890ff;
+}
+
+/* 星期选择器 */
+.weekday-selector {
+  display: flex;
+  gap: 12rpx;
+}
+
+.weekday-item {
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f5f5f5;
+  border-radius: 50%;
+  font-size: 26rpx;
+  color: #666666;
+  border: 4rpx solid transparent;
+}
+
+.weekday-item.active {
+  background-color: #1890ff;
+  color: #ffffff;
+}
+
+/* 条件选择器 */
+.condition-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.condition-item {
+  padding: 16rpx 24rpx;
+  background-color: #f5f5f5;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  color: #666666;
+  border: 4rpx solid transparent;
+}
+
+.condition-item.active {
+  background-color: #faad14;
+  border-color: #faad14;
+  color: #ffffff;
+}
+
+/* 逻辑选择器 */
+.logic-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.logic-item {
+  padding: 20rpx 24rpx;
+  background-color: #f5f5f5;
+  border-radius: 12rpx;
+  font-size: 26rpx;
+  color: #666666;
+  border: 4rpx solid transparent;
+}
+
+.logic-item.active {
+  background-color: #e6f7ff;
+  border-color: #1890ff;
+  color: #1890ff;
+}
+
+/* 动作列表 */
+.action-list {
+  margin-bottom: 20rpx;
+}
+
+.action-item {
+  display: flex;
+  align-items: center;
+  padding: 20rpx;
+  background-color: #f5f5f5;
+  border-radius: 12rpx;
+  margin-bottom: 12rpx;
+}
+
+.action-device {
+  flex: 1;
+  font-size: 28rpx;
+  color: #333333;
+}
+
+.action-type {
+  display: flex;
+  gap: 16rpx;
+  margin-right: 20rpx;
+}
+
+.action-type text {
+  padding: 8rpx 20rpx;
+  background-color: #ffffff;
+  border-radius: 8rpx;
+  font-size: 24rpx;
+  color: #999999;
+}
+
+.action-type text.active {
+  background-color: #52c41a;
+  color: #ffffff;
+}
+
+.action-remove {
+  font-size: 32rpx;
+  color: #999999;
+}
+
+.add-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx;
+  border: 2rpx dashed #d9d9d9;
+  border-radius: 12rpx;
+  color: #1890ff;
+  font-size: 28rpx;
+}
+
+/* 底部按钮 */
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 24rpx;
+  padding: 24rpx 32rpx;
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  background-color: #ffffff;
+  box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.05);
+}
+
+.btn-cancel,
+.btn-save {
+  flex: 1;
+  height: 96rpx;
+  border-radius: 48rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-cancel {
+  background-color: #f5f5f5;
+  color: #666666;
+}
+
+.btn-save {
+  background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
+  color: #ffffff;
+}
+
+/* 设备选择弹窗 */
+.modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+}
+
+.picker-modal {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 60vh;
+  background-color: #ffffff;
+  border-radius: 24rpx 24rpx 0 0;
+  z-index: 1000;
+}
+
+.picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 32rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.picker-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333333;
+}
+
+.picker-close {
+  font-size: 36rpx;
+  color: #999999;
+}
+
+.picker-body {
+  height: calc(60vh - 100rpx);
+  padding: 20rpx 32rpx;
+}
+
+.picker-item {
+  display: flex;
+  align-items: center;
+  padding: 28rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.picker-icon {
+  font-size: 40rpx;
+  margin-right: 20rpx;
+}
+
+.picker-name {
+  font-size: 28rpx;
+  color: #333333;
+}

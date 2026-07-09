@@ -1,0 +1,10 @@
+{
+  "pages/index/index",
+  "pages/devices/devices",
+  "pages/rules/rules",
+  "pages/settings/settings",
+  "pages/login/login",
+  "pages/addDevice/addDevice",
+  "pages/addRule/addRule",
+  "pages/deviceDetail/deviceDetail"
+}

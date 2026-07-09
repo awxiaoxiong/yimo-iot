@@ -1,0 +1,524 @@
+/* ============================================
+   规则配置页样式 v2.0 - 科技感设计
+   ============================================ */
+
+.page {
+  min-height: 100vh;
+  background: #f1f5f9;
+  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+}
+
+/* ============================================
+   顶部导航（复用设备页样式）
+   ============================================ */
+.page-header {
+  position: relative;
+  height: 200rpx;
+  overflow: hidden;
+}
+
+.header-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+}
+
+.header-bg::before {
+  content: '';
+  position: absolute;
+  top: -80rpx;
+  right: -60rpx;
+  width: 240rpx;
+  height: 240rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 65%);
+  border-radius: 50%;
+}
+
+.header-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32rpx;
+  padding-top: calc(60rpx + env(safe-area-inset-top));
+}
+
+.header-left,
+.header-right {
+  width: 72rpx;
+}
+
+.back-btn,
+.add-btn {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  border: 1rpx solid rgba(255, 255, 255, 0.25);
+}
+
+.back-btn:active,
+.add-btn:active {
+  transform: scale(0.9);
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.back-icon {
+  font-size: 44rpx;
+  color: #fff;
+  font-weight: 300;
+  margin-top: -4rpx;
+}
+
+.add-icon {
+  font-size: 40rpx;
+  color: #fff;
+  font-weight: 300;
+}
+
+.header-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 2rpx;
+}
+
+/* ============================================
+   类型切换标签
+   ============================================ */
+.type-tabs {
+  padding: 0 32rpx;
+  margin-top: -32rpx;
+  position: relative;
+  z-index: 10;
+}
+
+.tabs-card {
+  display: flex;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 16rpx;
+  gap: 8rpx;
+  box-shadow: 0 8rpx 32rpx rgba(99, 102, 241, 0.15);
+}
+
+.type-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 20rpx 16rpx;
+  border-radius: 16rpx;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.type-item.active {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  box-shadow: 0 4rpx 16rpx rgba(99, 102, 241, 0.3);
+}
+
+.type-icon-wrap {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 14rpx;
+  background: rgba(99, 102, 241, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12rpx;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.type-item.active .type-icon-wrap {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.type-icon {
+  font-size: 28rpx;
+}
+
+.type-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+  min-width: 0;
+}
+
+.type-name {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #1e293b;
+  transition: color 0.3s ease;
+}
+
+.type-item.active .type-name {
+  color: #fff;
+}
+
+.type-count {
+  font-size: 20rpx;
+  color: #94a3b8;
+  transition: color 0.3s ease;
+}
+
+.type-item.active .type-count {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* ============================================
+   内容区域
+   ============================================ */
+.content-area {
+  padding: 32rpx 0 0;
+}
+
+.list-header {
+  padding: 0 40rpx;
+  margin-bottom: 20rpx;
+}
+
+.list-title {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.title-dot {
+  width: 8rpx;
+  height: 32rpx;
+  background: linear-gradient(180deg, #6366f1, #a855f7);
+  border-radius: 4rpx;
+}
+
+/* ============================================
+   规则列表
+   ============================================ */
+.rule-list {
+  padding: 0 32rpx;
+}
+
+.rule-card {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 28rpx 24rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 12rpx rgba(15, 23, 42, 0.04);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.rule-card.disabled {
+  opacity: 0.5;
+}
+
+.rule-card:active {
+  transform: scale(0.985);
+}
+
+.rule-left {
+  margin-right: 20rpx;
+}
+
+.rule-icon-box {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 22rpx;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.15));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rule-icon-box.signal {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(99, 102, 241, 0.15));
+}
+
+.rule-icon {
+  font-size: 44rpx;
+}
+
+.rule-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.rule-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8rpx;
+  gap: 12rpx;
+}
+
+.rule-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.rule-switch {
+  transform: scale(0.75);
+  transform-origin: right center;
+  flex-shrink: 0;
+}
+
+.rule-time {
+  margin-bottom: 10rpx;
+}
+
+.time-text {
+  font-size: 40rpx;
+  font-weight: 800;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-variant-numeric: tabular-nums;
+}
+
+.rule-condition {
+  font-size: 26rpx;
+  color: #64748b;
+  margin-bottom: 10rpx;
+}
+
+.rule-tags {
+  display: flex;
+  gap: 10rpx;
+  flex-wrap: wrap;
+}
+
+.tag {
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.tag-gray {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.tag-blue {
+  background: rgba(99, 102, 241, 0.1);
+  color: #6366f1;
+}
+
+.tag-green {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.tag-purple {
+  background: rgba(139, 92, 246, 0.1);
+  color: #8b5cf6;
+}
+
+/* ============================================
+   空状态（复用设备页风格）
+   ============================================ */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 60rpx;
+}
+
+.empty-icon {
+  font-size: 120rpx;
+  margin-bottom: 28rpx;
+  opacity: 0.5;
+}
+
+.empty-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 8rpx;
+}
+
+.empty-desc {
+  font-size: 26rpx;
+  color: #94a3b8;
+  text-align: center;
+  margin-bottom: 36rpx;
+}
+
+.empty-btn {
+  padding: 22rpx 56rpx;
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  color: #fff;
+  border-radius: 48rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  box-shadow: 0 8rpx 24rpx rgba(99, 102, 241, 0.3);
+  transition: all 0.3s ease;
+}
+
+.empty-btn:active {
+  transform: scale(0.96);
+}
+
+/* ============================================
+   场景网格 - 响应式布局
+   ============================================ */
+.scene-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  padding: 0 32rpx;
+  gap: 20rpx;
+}
+
+@media screen and (min-width: 400px) {
+  .scene-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16rpx;
+  }
+}
+
+@media screen and (min-width: 500px) {
+  .scene-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12rpx;
+  }
+}
+
+.scene-card {
+  position: relative;
+  border-radius: 28rpx;
+  overflow: hidden;
+  aspect-ratio: 1;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+}
+
+.scene-card:active {
+  transform: scale(0.96);
+}
+
+.scene-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(145deg, #6366f1, #8b5cf6);
+}
+
+.scene-inner {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx;
+  text-align: center;
+}
+
+.scene-icon-wrap {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16rpx;
+}
+
+.scene-icon {
+  font-size: 44rpx;
+}
+
+.scene-name {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 6rpx;
+}
+
+.scene-count {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.75);
+  margin-bottom: 16rpx;
+}
+
+.scene-btn {
+  padding: 12rpx 28rpx;
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(10px);
+  border-radius: 24rpx;
+  font-size: 22rpx;
+  color: #fff;
+  font-weight: 500;
+  border: 1rpx solid rgba(255, 255, 255, 0.3);
+}
+
+/* 添加场景卡片 */
+.scene-card.add {
+  border: 2rpx dashed #cbd5e1;
+  background: transparent;
+}
+
+.scene-add-inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+}
+
+.add-icon-ring {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 50%;
+  background: rgba(99, 102, 241, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.scene-card.add:active .add-icon-ring {
+  transform: scale(0.9);
+  background: rgba(99, 102, 241, 0.2);
+}
+
+.add-icon-text {
+  font-size: 44rpx;
+  color: #6366f1;
+  font-weight: 300;
+}
+
+.scene-add-text {
+  font-size: 26rpx;
+  color: #94a3b8;
+  font-weight: 500;
+}

@@ -1,0 +1,31 @@
+{
+  "miniprogram": {
+    "description": "Yimo智控 - 聚英云控制",
+    "setting": {
+      "urlCheck": false
+    },
+    "compileType": "miniprogram",
+    "libVersion": "2.25.0"
+  },
+  "libVersion": "3.16.2",
+  "projectname": "Yimo智控",
+  "condition": {},
+  "setting": {
+    "urlCheck": false,
+    "coverView": true,
+    "lazyloadPlaceholderEnable": false,
+    "skylineRenderEnable": false,
+    "preloadBackgroundData": false,
+    "autoAudits": false,
+    "useApiHook": true,
+    "showShadowRootInWxmlPanel": true,
+    "useStaticServer": false,
+    "useLanDebug": false,
+    "showES6CompileOption": false,
+    "compileHotReLoad": true,
+    "checkInvalidKey": true,
+    "ignoreDevUnusedFiles": true,
+    "bigPackageSizeSupport": false,
+    "useIsolateContext": true
+  }
+}

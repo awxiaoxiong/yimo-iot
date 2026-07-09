@@ -1,0 +1,12 @@
+{
+  "desc": "关于本项目更多信息，请参考文档",
+  "setting": {
+    "urlCheck": false
+  },
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}

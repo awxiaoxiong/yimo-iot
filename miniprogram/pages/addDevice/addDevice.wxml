@@ -1,0 +1,189 @@
+<view class="container">
+  <!-- 导航栏 -->
+  <view class="nav-bar">
+    <view class="nav-left" bindtap="onBack">
+      <text class="nav-back">‹</text>
+    </view>
+    <text class="nav-title">{{isEdit ? '编辑设备' : '添加设备'}}</text>
+    <view class="nav-right"></view>
+  </view>
+  
+  <!-- 表单 -->
+  <view class="form-section">
+    <!-- 设备基本信息 -->
+    <view class="form-card">
+      <view class="form-title">基本信息</view>
+      
+      <view class="form-item">
+        <text class="form-label">设备名称</text>
+        <input 
+          class="form-input" 
+          placeholder="请输入设备名称"
+          value="{{formData.name}}"
+          bindinput="onNameInput"
+        />
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">设备UNID</text>
+        <input 
+          class="form-input" 
+          placeholder="请输入设备唯一标识"
+          value="{{formData.unid}}"
+          bindinput="onUnidInput"
+        />
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">设备类型</text>
+        <view class="type-selector">
+          <view 
+            class="type-item {{formData.type === 'switch' ? 'active' : ''}}"
+            bindtap="onTypeSelect"
+            data-type="switch"
+          >
+            <text class="type-icon">🔌</text>
+            <text class="type-name">开关</text>
+          </view>
+          <view 
+            class="type-item {{formData.type === 'sensor' ? 'active' : ''}}"
+            bindtap="onTypeSelect"
+            data-type="sensor"
+          >
+            <text class="type-icon">📊</text>
+            <text class="type-name">传感器</text>
+          </view>
+          <view 
+            class="type-item {{formData.type === 'relay' ? 'active' : ''}}"
+            bindtap="onTypeSelect"
+            data-type="relay"
+          >
+            <text class="type-icon">⚡</text>
+            <text class="type-name">继电器</text>
+          </view>
+        </view>
+      </view>
+      
+      <view class="form-item" wx:if="{{formData.type !== 'sensor'}}">
+        <text class="form-label">通道号</text>
+        <input 
+          class="form-input" 
+          type="number"
+          placeholder="请输入通道号(1-8)"
+          value="{{formData.channel}}"
+          bindinput="onChannelInput"
+        />
+      </view>
+
+      <!-- 传感器专属：数据单位 -->
+      <view class="form-item" wx:if="{{formData.type === 'sensor'}}">
+        <text class="form-label">数据单位</text>
+        <picker mode="selector" range="{{unitList}}" bindchange="onUnitChange">
+          <view class="form-picker">
+            <text>{{formData.unit || '选择单位'}}</text>
+            <text class="picker-arrow">›</text>
+          </view>
+        </picker>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">分组</text>
+        <input 
+          class="form-input" 
+          placeholder="请输入分组名称，例如：一楼大厅"
+          value="{{formData.group}}"
+          bindinput="onGroupInput"
+        />
+        <view class="group-tags">
+          <view 
+            class="group-tag {{formData.group === group ? 'active' : ''}}"
+            wx:for="{{groupList}}"
+            wx:for-item="group"
+            wx:key="group"
+            data-group="{{group}}"
+            bindtap="onGroupSelect"
+          >{{group}}</view>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 外观设置 -->
+    <view class="form-card">
+      <view class="form-title">外观设置</view>
+      
+      <view class="form-item">
+        <text class="form-label">图标</text>
+        <view class="icon-selector">
+          <view 
+            class="icon-item {{formData.icon === icon ? 'active' : ''}}"
+            wx:for="{{iconList}}"
+            wx:for-item="icon"
+            wx:key="icon"
+            bindtap="onIconSelect"
+            data-icon="{{icon}}"
+          >
+            {{icon}}
+          </view>
+        </view>
+      </view>
+      
+      <view class="form-item" wx:if="{{formData.type !== 'sensor'}}">
+        <text class="form-label">控制样式</text>
+        <view class="style-selector">
+          <view 
+            class="style-item {{formData.style.type === 'slider' ? 'active' : ''}}"
+            bindtap="onStyleSelect"
+            data-style="slider"
+          >
+            <view class="style-preview slider-preview">
+              <view class="preview-track"></view>
+              <view class="preview-thumb"></view>
+            </view>
+            <text class="style-name">滑动式</text>
+          </view>
+          <view 
+            class="style-item {{formData.style.type === 'button' ? 'active' : ''}}"
+            bindtap="onStyleSelect"
+            data-style="button"
+          >
+            <view class="style-preview button-preview">
+              <view class="preview-btn"></view>
+            </view>
+            <text class="style-name">按钮式</text>
+          </view>
+          <view 
+            class="style-item {{formData.style.type === 'knob' ? 'active' : ''}}"
+            bindtap="onStyleSelect"
+            data-style="knob"
+          >
+            <view class="style-preview knob-preview">
+              <view class="preview-knob"></view>
+            </view>
+            <text class="style-name">旋钮式</text>
+          </view>
+        </view>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">主题颜色</text>
+        <view class="color-selector">
+          <view 
+            class="color-item {{formData.style.color === color ? 'active' : ''}}"
+            wx:for="{{colorList}}"
+            wx:for-item="color"
+            wx:key="color"
+            style="background-color: {{color}}"
+            bindtap="onColorSelect"
+            data-color="{{color}}"
+          ></view>
+        </view>
+      </view>
+    </view>
+  </view>
+  
+  <!-- 底部按钮 -->
+  <view class="bottom-bar">
+    <button class="btn-cancel" bindtap="onCancel">取消</button>
+    <button class="btn-save" bindtap="onSave">保存</button>
+  </view>
+</view>

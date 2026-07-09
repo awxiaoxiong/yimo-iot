@@ -1,0 +1,10 @@
+{
+  "name": "adminApi",
+  "version": "1.0.0",
+  "description": "管理后台云函数 - 用户管理/聚英云配置/管理员管理/统计",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "axios": "^1.6.0"
+  }
+}

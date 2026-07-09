@@ -1,0 +1,20 @@
+<view class="tab-bar">
+  <view class="tab-bar-bg"></view>
+  <view class="tab-bar-content">
+    <view 
+      class="tab-item {{selected === index ? 'active' : ''}}" 
+      wx:for="{{list}}" 
+      wx:key="index"
+      bindtap="switchTab"
+      data-index="{{index}}"
+      data-path="{{item.pagePath}}"
+    >
+      <view class="tab-icon-wrap">
+        <view class="tab-icon-bg" wx:if="{{selected === index}}"></view>
+        <text class="tab-icon">{{item.icon}}</text>
+      </view>
+      <text class="tab-text">{{item.text}}</text>
+    </view>
+  </view>
+  <view class="safe-area"></view>
+</view>

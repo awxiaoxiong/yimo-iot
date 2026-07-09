@@ -1,0 +1,56 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/devices/devices",
+    "pages/rules/rules",
+    "pages/settings/settings",
+    "pages/login/login",
+    "pages/guide/guide",
+    "pages/addDevice/addDevice",
+    "pages/addRule/addRule",
+    "pages/deviceDetail/deviceDetail",
+    "pages/admin/admin"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#6366f1",
+    "navigationBarTitleText": "Yimo智控",
+    "navigationStyle": "custom",
+    "backgroundColor": "#f1f5f9"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#94a3b8",
+    "selectedColor": "#6366f1",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "assets/icons/home.png",
+        "selectedIconPath": "assets/icons/home-selected.png"
+      },
+      {
+        "pagePath": "pages/devices/devices",
+        "text": "设备",
+        "iconPath": "assets/icons/device.png",
+        "selectedIconPath": "assets/icons/device-selected.png"
+      },
+      {
+        "pagePath": "pages/rules/rules",
+        "text": "规则",
+        "iconPath": "assets/icons/rule.png",
+        "selectedIconPath": "assets/icons/rule-selected.png"
+      },
+      {
+        "pagePath": "pages/settings/settings",
+        "text": "设置",
+        "iconPath": "assets/icons/settings.png",
+        "selectedIconPath": "assets/icons/settings-selected.png"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

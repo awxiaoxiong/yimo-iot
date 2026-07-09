@@ -1,0 +1,10 @@
+{
+  "name": "openApi",
+  "version": "1.0.0",
+  "description": "开放 API 云函数 - API Key 认证 + RESTful 设备控制 + Webhook 回调",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "axios": "^1.6.0"
+  }
+}

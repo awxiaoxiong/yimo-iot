@@ -1,0 +1,455 @@
+<view class="page">
+  <!-- 头部 -->
+  <view class="page-header">
+    <view class="header-bg"></view>
+    <view class="header-content">
+      <view class="header-left" bindtap="onBack">
+        <view class="back-btn">
+          <text class="back-icon">‹</text>
+        </view>
+      </view>
+      <view class="header-title">
+        <text class="title-text">总管理端</text>
+        <text class="title-sub">系统管理 · 用户管理 · 云端配置</text>
+      </view>
+      <view class="header-right"></view>
+    </view>
+  </view>
+
+  <!-- Tab 栏 -->
+  <view class="tab-bar">
+    <view class="tab-item {{activeTab === 'dashboard' ? 'active' : ''}}" bindtap="onTabChange" data-tab="dashboard">
+      <text class="tab-icon">📊</text>
+      <text class="tab-text">概览</text>
+    </view>
+    <view class="tab-item {{activeTab === 'users' ? 'active' : ''}}" bindtap="onTabChange" data-tab="users">
+      <text class="tab-icon">👥</text>
+      <text class="tab-text">用户</text>
+    </view>
+    <view class="tab-item {{activeTab === 'jyconfig' ? 'active' : ''}}" bindtap="onTabChange" data-tab="jyconfig">
+      <text class="tab-icon">☁️</text>
+      <text class="tab-text">聚英云</text>
+    </view>
+    <view class="tab-item {{activeTab === 'settings' ? 'active' : ''}}" bindtap="onTabChange" data-tab="settings">
+      <text class="tab-icon">⚙️</text>
+      <text class="tab-text">设置</text>
+    </view>
+  </view>
+
+  <!-- ========== 概览 Tab ========== -->
+  <view class="tab-content" wx:if="{{activeTab === 'dashboard'}}">
+    <!-- 统计卡片 -->
+    <view class="stats-grid">
+      <view class="stat-card">
+        <view class="stat-icon-wrap blue">
+          <text class="stat-icon">👥</text>
+        </view>
+        <view class="stat-info">
+          <text class="stat-value">{{stats.totalUsers || 0}}</text>
+          <text class="stat-label">总用户</text>
+        </view>
+        <view class="stat-trend" wx:if="{{stats.newToday > 0}}">
+          <text class="trend-text">+{{stats.newToday}} 今日</text>
+        </view>
+      </view>
+
+      <view class="stat-card">
+        <view class="stat-icon-wrap green">
+          <text class="stat-icon">✅</text>
+        </view>
+        <view class="stat-info">
+          <text class="stat-value">{{stats.activeUsers || 0}}</text>
+          <text class="stat-label">活跃用户</text>
+        </view>
+      </view>
+
+      <view class="stat-card">
+        <view class="stat-icon-wrap orange">
+          <text class="stat-icon">🔌</text>
+        </view>
+        <view class="stat-info">
+          <text class="stat-value">{{stats.totalDevices || 0}}</text>
+          <text class="stat-label">总设备</text>
+        </view>
+      </view>
+
+      <view class="stat-card">
+        <view class="stat-icon-wrap purple">
+          <text class="stat-icon">📋</text>
+        </view>
+        <view class="stat-info">
+          <text class="stat-value">{{stats.totalRules || 0}}</text>
+          <text class="stat-label">总规则</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 聚英云状态 -->
+    <view class="section-title">聚英云状态</view>
+    <view class="status-card">
+      <view class="status-icon-wrap {{stats.jyStatus === 'connected' ? 'connected' : stats.jyStatus === 'configured_no_token' ? 'warning' : 'error'}}">
+        <text class="status-icon">{{stats.jyStatus === 'connected' ? '✅' : stats.jyStatus === 'configured_no_token' ? '⚠️' : '❌'}}</text>
+      </view>
+      <view class="status-info">
+        <text class="status-title">{{stats.jyStatus === 'connected' ? '已连接' : stats.jyStatus === 'configured_no_token' ? '已配置，未获取 Token' : '未配置'}}</text>
+        <text class="status-desc">{{stats.jyStatus === 'connected' ? '聚英云平台连接正常' : stats.jyStatus === 'configured_no_token' ? '请点击测试连接获取 Token' : '请前往聚英云配置页面设置'}}</text>
+      </view>
+      <view class="status-action" bindtap="onTabChange" data-tab="jyconfig" wx:if="{{stats.jyStatus !== 'connected'}}">
+        <text class="action-text">去配置</text>
+        <text class="action-arrow">›</text>
+      </view>
+    </view>
+
+    <!-- 管理员数量 -->
+    <view class="section-title">系统信息</view>
+    <view class="info-card">
+      <view class="info-row">
+        <text class="info-label">管理员数量</text>
+        <text class="info-value">{{stats.adminCount || 0}} 人</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">禁用用户</text>
+        <text class="info-value {{stats.disabledUsers > 0 ? 'danger' : ''}}">{{stats.disabledUsers || 0}} 人</text>
+      </view>
+      <view class="info-row" wx:if="{{_isMock}}">
+        <text class="info-label">运行模式</text>
+        <text class="info-value warning">演示模式</text>
+      </view>
+    </view>
+
+    <view class="refresh-btn" bindtap="loadStats">
+      <text class="refresh-text">刷新数据</text>
+    </view>
+  </view>
+
+  <!-- ========== 用户管理 Tab ========== -->
+  <view class="tab-content" wx:if="{{activeTab === 'users'}}">
+    <!-- 搜索框 -->
+    <view class="search-box">
+      <text class="search-icon">🔍</text>
+      <input class="search-input" placeholder="搜索用户名、手机号或备注" value="{{searchKeyword}}" bindinput="onSearchInput" />
+    </view>
+
+    <!-- 用户列表 -->
+    <view class="user-list">
+      <block wx:for="{{users}}" wx:key="openid">
+        <view class="user-card" wx:if="{{!searchKeyword || item.nickname.indexOf(searchKeyword) !== -1 || item.phone.indexOf(searchKeyword) !== -1 || item.remark.indexOf(searchKeyword) !== -1}}">
+          <view class="user-card-main" bindtap="onSelectUser" data-openid="{{item.openid}}">
+            <view class="user-avatar-wrap">
+              <text class="user-avatar">{{item.nickname ? item.nickname[0] : '?'}}</text>
+              <view class="user-status-dot {{item.status === 'disabled' ? 'disabled' : 'active'}}"></view>
+            </view>
+            <view class="user-info">
+              <view class="user-name-row">
+                <text class="user-name">{{item.nickname || '未设置'}}</text>
+                <view class="user-badge {{item.status === 'disabled' ? 'badge-disabled' : 'badge-active'}}" wx:if="{{item.status === 'disabled'}}">
+                  <text>已禁用</text>
+                </view>
+                <view class="user-badge badge-super-admin" wx:if="{{item.userRole === 'super_admin'}}">
+                  <text>👑 超管</text>
+                </view>
+                <view class="user-badge badge-admin" wx:elif="{{item.userRole === 'admin'}}">
+                  <text>🛡️ 管理员</text>
+                </view>
+              </view>
+              <text class="user-phone">{{item.phone || '未绑定手机'}}</text>
+              <view class="user-meta">
+                <text class="meta-item">📱 {{item.deviceCount}} 设备</text>
+                <text class="meta-item">📋 {{item.ruleCount}} 规则</text>
+              </view>
+            </view>
+            <text class="user-arrow">›</text>
+          </view>
+
+          <!-- 角色管理快捷按钮（仅超管可见，其他用户不可见） -->
+          <view class="user-role-actions" wx:if="{{currentRole === 'super_admin' && item.openid !== currentOpenid}}">
+            <view class="role-btn {{item.userRole === 'super_admin' ? 'role-btn-active-danger' : 'role-btn-outline'}}" wx:if="{{item.userRole !== 'super_admin'}}" catchtap="onSetUserAdmin" data-openid="{{item.openid}}" data-role="super_admin">
+              <text>设为超管</text>
+            </view>
+            <view class="role-btn {{item.userRole === 'admin' ? 'role-btn-active-primary' : 'role-btn-outline'}}" wx:if="{{item.userRole !== 'admin'}}" catchtap="onSetUserAdmin" data-openid="{{item.openid}}" data-role="admin">
+              <text>设为管理员</text>
+            </view>
+            <view class="role-btn role-btn-active-danger" wx:if="{{item.userRole}}" catchtap="onSetUserAdmin" data-openid="{{item.openid}}" data-role="">
+              <text>取消</text>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <view class="empty" wx:if="{{!usersLoading && users.length === 0}}">
+        <text class="empty-icon">📭</text>
+        <text class="empty-text">暂无用户</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 聚英云配置 Tab ========== -->
+  <view class="tab-content" wx:if="{{activeTab === 'jyconfig'}}">
+    <view class="section-title">聚英云平台凭据</view>
+    <view class="config-card">
+      <view class="config-intro">
+        <text class="config-intro-text">聚英云 AppKey / AppSecret / AppSecretKey 可在聚英云开放平台获取。配置后所有用户共享同一个聚英云账号，设备数据通过用户 openid 隔离。</text>
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">AppKey</text>
+        <input class="form-input" value="{{jyForm.appKey}}" data-field="appKey" bindinput="onJyInput" placeholder="请输入 AppKey" />
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">AppSecret</text>
+        <input class="form-input" value="{{jyForm.appSecret}}" data-field="appSecret" bindinput="onJyInput" placeholder="请输入 AppSecret" password="{{true}}" />
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">AppSecretKey</text>
+        <input class="form-input" value="{{jyForm.appSecretKey}}" data-field="appSecretKey" bindinput="onJyInput" placeholder="请输入 AppSecretKey" password="{{true}}" />
+      </view>
+
+      <view class="config-actions">
+        <button class="btn-secondary" bindtap="onTestJyConfig" disabled="{{jyTesting}}">
+          <text>{{jyTesting ? '测试中...' : '测试连接'}}</text>
+        </button>
+        <button class="btn-primary" bindtap="onSaveJyConfig">
+          <text>保存配置</text>
+        </button>
+      </view>
+    </view>
+
+    <!-- Token 状态 -->
+    <view class="section-title">Token 状态</view>
+    <view class="info-card">
+      <view class="info-row">
+        <text class="info-label">访问令牌</text>
+        <text class="info-value {{jyConfig.hasToken ? 'success' : 'warning'}}">{{jyConfig.hasToken ? '已获取' : '未获取'}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">最后更新</text>
+        <text class="info-value">{{jyConfig.updatedAt ? '已更新' : '从未'}}</text>
+      </view>
+      <view class="info-row" wx:if="{{!jyConfig.hasToken}}">
+        <text class="info-label"></text>
+        <text class="info-hint">保存配置后点击「测试连接」可自动获取 Token</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 系统设置 Tab ========== -->
+  <view class="tab-content" wx:if="{{activeTab === 'settings'}}">
+    <view class="section-title">管理员列表</view>
+    <view class="info-card">
+      <view class="admin-row" wx:for="{{adminList.admins}}" wx:key="openid">
+        <view class="admin-avatar-wrap">
+          <text class="admin-avatar">{{item.nickname ? item.nickname[0] : '?'}}</text>
+        </view>
+        <view class="admin-info">
+          <view class="admin-name-row">
+            <text class="admin-name">{{item.nickname || '未注册用户'}}</text>
+            <view class="admin-badge" wx:if="{{item.isSelf}}">
+              <text>你自己</text>
+            </view>
+          </view>
+          <text class="admin-openid">{{item.openid}}</text>
+          <text class="admin-phone" wx:if="{{item.phone}}">📱 {{item.phone}}</text>
+        </view>
+        <view class="admin-action" bindtap="onRemoveAdmin" data-openid="{{item.openid}}" wx:if="{{!item.isSelf}}">
+          <text class="remove-text">移除</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 添加管理员 -->
+    <view class="section-title">添加管理员</view>
+    <view class="config-card">
+      <view class="config-intro">
+        <text class="config-intro-text">输入用户的微信 openid 添加为管理员。用户 openid 可在「用户管理」中查看。</text>
+      </view>
+      <view class="form-item">
+        <text class="form-label">用户 OpenID</text>
+        <input class="form-input" value="{{newAdminOpenid}}" bindinput="onAdminOpenidInput" placeholder="粘贴用户 openid" />
+      </view>
+      <button class="btn-primary full" bindtap="onAddAdmin">
+        <text>添加管理员</text>
+      </button>
+    </view>
+
+    <!-- 安全提示 -->
+    <view class="section-title">安全说明</view>
+    <view class="info-card">
+      <view class="info-row">
+        <text class="info-label">🔑 聚英云密钥</text>
+        <text class="info-value">存储在云端，用户不可见</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">🔒 用户数据</text>
+        <text class="info-value">通过 openid 隔离</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">🛡️ 管理员权限</text>
+        <text class="info-value">仅管理员可操作</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 用户详情 Drawer ========== -->
+  <view class="drawer-mask" wx:if="{{selectedUser}}" bindtap="onBackToList"></view>
+  <view class="detail-panel" wx:if="{{selectedUser}}">
+    <!-- 用户头部 -->
+    <view class="detail-header">
+      <view class="detail-user-info">
+        <view class="detail-avatar-wrap">
+          <text class="detail-avatar">{{selectedUser.nickname ? selectedUser.nickname[0] : '?'}}</text>
+          <view class="detail-status-dot {{selectedUser.status === 'disabled' ? 'disabled' : 'active'}}"></view>
+        </view>
+        <view class="detail-user-text">
+          <text class="detail-name">{{selectedUser.nickname || '未设置'}}</text>
+          <text class="detail-openid">{{selectedUser.openid}}</text>
+        </view>
+      </view>
+      <view class="detail-close" bindtap="onBackToList">
+        <text class="close-icon">✕</text>
+      </view>
+    </view>
+
+    <!-- 统计 -->
+    <view class="detail-stats">
+      <view class="detail-stat">
+        <text class="detail-stat-num">{{selectedConfig.devices.length}}</text>
+        <text class="detail-stat-label">设备</text>
+      </view>
+      <view class="detail-stat">
+        <text class="detail-stat-num">{{selectedConfig.rules.length}}</text>
+        <text class="detail-stat-label">规则</text>
+      </view>
+      <view class="detail-stat">
+        <text class="detail-stat-num {{selectedUser.status === 'disabled' ? 'danger' : 'success'}}">{{selectedUser.status === 'disabled' ? '禁用' : '正常'}}</text>
+        <text class="detail-stat-label">状态</text>
+      </view>
+    </view>
+
+    <!-- 资料信息 -->
+    <view class="detail-section-title">用户资料</view>
+    <view class="detail-info-grid">
+      <view class="detail-info-item">
+        <text class="detail-info-label">电话</text>
+        <text class="detail-info-value">{{selectedUser.phone || '-'}}</text>
+      </view>
+      <view class="detail-info-item">
+        <text class="detail-info-label">位置</text>
+        <text class="detail-info-value">{{selectedUser.location || '-'}}</text>
+      </view>
+      <view class="detail-info-item full">
+        <text class="detail-info-label">备注</text>
+        <text class="detail-info-value">{{selectedUser.remark || '-'}}</text>
+      </view>
+    </view>
+
+    <!-- 操作按钮 -->
+    <view class="detail-actions">
+      <button class="btn-outline" bindtap="onEditProfile">编辑资料</button>
+      <button class="btn-outline" bindtap="onEditDevices">设备JSON</button>
+      <button class="btn-outline" bindtap="onEditRules">规则JSON</button>
+    </view>
+    <view class="detail-actions">
+      <button class="btn-warning full" bindtap="onToggleUserStatus">{{selectedUser.status === 'disabled' ? '启用用户' : '禁用用户'}}</button>
+    </view>
+    <view class="detail-actions" wx:if="{{selectedUser.openid !== currentOpenid}}">
+      <button class="btn-warning full" bindtap="onResetPassword">重置密码</button>
+    </view>
+    <view class="detail-actions" wx:else>
+      <view class="detail-tip">不能修改自己的密码</view>
+    </view>
+    <view class="detail-actions">
+      <button class="btn-danger full" bindtap="onDeleteUser">删除用户</button>
+    </view>
+
+    <!-- 密码状态提示 -->
+    <view class="detail-pwd-info" wx:if="{{selectedUser.hasPhone || selectedUser.hasPassword !== undefined}}">
+      <text class="detail-pwd-line">📱 手机号：{{selectedUser.phone || '未绑定'}}</text>
+      <text class="detail-pwd-line">🔐 密码：{{selectedUser.hasPassword ? '已设置' : '未设置（仅微信登录）'}}</text>
+      <text class="detail-pwd-line" wx:if="{{selectedUser.passwordResetAt}}">⏰ 上次重置：{{selectedUser.passwordResetAt}}</text>
+    </view>
+
+    <!-- 设备列表 -->
+    <view class="detail-section-title">设备列表</view>
+    <scroll-view scroll-y class="device-list">
+      <view class="device-row {{item.enabled === false ? 'disabled-device' : ''}}" wx:for="{{selectedConfig.devices}}" wx:key="id">
+        <view class="device-main">
+          <text class="device-name">{{item.name || '未命名'}}</text>
+          <text class="device-sub">UNID: {{item.unid || '-'}} · 通道: {{item.channel || 1}}</text>
+        </view>
+        <view class="device-status">
+          <text class="enabled-text">{{item.enabled === false ? '禁用' : '启用'}}</text>
+          <switch checked="{{item.enabled !== false}}" data-id="{{item.id}}" bindchange="onDeviceEnabledChange" color="#6366f1" />
+        </view>
+      </view>
+      <view class="device-empty" wx:if="{{selectedConfig.devices.length === 0}}">
+        <text>暂无设备</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- ========== 编辑弹窗 ========== -->
+  <view class="editor-mask" wx:if="{{editType || showProfileEditor}}"></view>
+
+  <!-- 编辑资料 -->
+  <view class="editor-panel" wx:if="{{showProfileEditor}}">
+    <view class="editor-title">编辑用户资料</view>
+    <view class="form-item">
+      <text class="form-label">姓名</text>
+      <input class="form-input" value="{{profileForm.nickname}}" data-field="nickname" bindinput="onProfileInput" placeholder="请输入姓名" />
+    </view>
+    <view class="form-item">
+      <text class="form-label">电话</text>
+      <input class="form-input" value="{{profileForm.phone}}" data-field="phone" bindinput="onProfileInput" placeholder="请输入电话" type="number" />
+    </view>
+    <view class="form-item">
+      <text class="form-label">位置</text>
+      <input class="form-input" value="{{profileForm.location}}" data-field="location" bindinput="onProfileInput" placeholder="请输入位置" />
+    </view>
+    <view class="form-item">
+      <text class="form-label">备注</text>
+      <textarea class="form-textarea" value="{{profileForm.remark}}" data-field="remark" bindinput="onProfileInput" placeholder="请输入备注" maxlength="200" />
+    </view>
+    <view class="editor-actions">
+      <button class="btn-cancel" bindtap="onCancelProfile">取消</button>
+      <button class="btn-primary" bindtap="onSaveProfile">保存</button>
+    </view>
+  </view>
+
+  <!-- 编辑 JSON -->
+  <view class="editor-panel" wx:if="{{editType}}">
+    <view class="editor-title">{{editType === 'devices' ? '编辑设备 (JSON)' : '编辑规则 (JSON)'}}</view>
+    <textarea class="editor" value="{{editText}}" bindinput="onEditInput" maxlength="-1" />
+    <view class="editor-actions">
+      <button class="btn-cancel" bindtap="onCancelEdit">取消</button>
+      <button class="btn-primary" bindtap="onSaveEdit">保存</button>
+    </view>
+  </view>
+
+  <!-- 重置密码弹窗 -->
+  <view class="modal-mask" wx:if="{{showResetPassword}}" bindtap="onCancelResetPassword"></view>
+  <view class="modal-content" wx:if="{{showResetPassword}}">
+    <view class="modal-header">
+      <view class="modal-icon">🔑</view>
+      <text class="modal-title">重置密码</text>
+      <text class="modal-sub">为「{{selectedUser.nickname || selectedUser.openid}}」设置新密码</text>
+    </view>
+    <view class="modal-body">
+      <view class="reset-pwd-hint">新密码将立即生效，建议通过其他渠道告知用户</view>
+      <input
+        class="modal-input"
+        type="text"
+        placeholder="请输入新密码（6-32 位）"
+        placeholder-style="color: #94a3b8;"
+        value="{{resetPasswordValue}}"
+        maxlength="32"
+        bindinput="onResetPasswordInput"
+      />
+    </view>
+    <view class="modal-footer">
+      <button class="modal-btn cancel" bindtap="onCancelResetPassword">取消</button>
+      <button class="modal-btn confirm" bindtap="onConfirmResetPassword">确认重置</button>
+    </view>
+  </view>
+</view>

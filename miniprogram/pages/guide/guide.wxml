@@ -1,0 +1,145 @@
+<view class="page">
+  <view class="bg-decoration">
+    <view class="bg-circle bg-circle-1"></view>
+    <view class="bg-circle bg-circle-2"></view>
+    <view class="bg-circle bg-circle-3"></view>
+    <view class="bg-grid"></view>
+  </view>
+
+  <view class="step-content" wx:if="{{step === 1}}">
+    <view class="welcome-section">
+      <view class="welcome-icon-wrap">
+        <view class="icon-glow"></view>
+        <text class="welcome-icon">🏠</text>
+      </view>
+      <text class="welcome-title">欢迎使用</text>
+      <text class="welcome-subtitle">Yimo智控</text>
+      <text class="welcome-desc">轻松掌控您的智能家居设备</text>
+    </view>
+
+    <view class="feature-list">
+      <view class="feature-card">
+        <view class="feature-icon-wrap" style="background: linear-gradient(135deg, #f59e0b, #f97316);">
+          <text class="feature-icon">💡</text>
+        </view>
+        <view class="feature-info">
+          <text class="feature-title">智能设备控制</text>
+          <text class="feature-desc">一键开关，实时状态反馈</text>
+        </view>
+      </view>
+
+      <view class="feature-card">
+        <view class="feature-icon-wrap" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">
+          <text class="feature-icon">⚙️</text>
+        </view>
+        <view class="feature-info">
+          <text class="feature-title">自动化规则</text>
+          <text class="feature-desc">定时、信号联动，智能生活</text>
+        </view>
+      </view>
+
+      <view class="feature-card">
+        <view class="feature-icon-wrap" style="background: linear-gradient(135deg, #06b6d4, #0891b2);">
+          <text class="feature-icon">☁️</text>
+        </view>
+        <view class="feature-info">
+          <text class="feature-title">云端同步</text>
+          <text class="feature-desc">数据云端备份，换手机不丢失</text>
+        </view>
+      </view>
+    </view>
+
+    <button class="primary-btn" bindtap="onNextStep">
+      <text class="btn-text">开始使用</text>
+      <text class="btn-arrow">→</text>
+    </button>
+  </view>
+
+  <view class="step-content" wx:if="{{step === 2}}">
+    <view class="sync-section">
+      <view class="sync-icon-wrap">
+        <view class="icon-glow"></view>
+        <text class="sync-icon">🔄</text>
+      </view>
+      <text class="sync-title">云端同步</text>
+      <text class="sync-desc">您的设备配置将自动同步到云端</text>
+
+      <view class="sync-card">
+        <view class="sync-item">
+          <view class="sync-check">✓</view>
+          <text class="sync-text">设备列表云端备份</text>
+        </view>
+        <view class="sync-divider"></view>
+        <view class="sync-item">
+          <view class="sync-check">✓</view>
+          <text class="sync-text">规则配置云端保存</text>
+        </view>
+        <view class="sync-divider"></view>
+        <view class="sync-item">
+          <view class="sync-check">✓</view>
+          <text class="sync-text">更换手机数据无缝恢复</text>
+        </view>
+      </view>
+    </view>
+
+    <button class="primary-btn" bindtap="onNextStep">
+      <text class="btn-text">继续</text>
+      <text class="btn-arrow">→</text>
+    </button>
+  </view>
+
+  <view class="step-content" wx:if="{{step === 3}}">
+    <view class="complete-section">
+      <view class="complete-icon-wrap">
+        <view class="icon-glow success"></view>
+        <text class="complete-icon">🎉</text>
+      </view>
+      <text class="complete-title">准备就绪</text>
+      <text class="complete-subtitle">开启您的智能生活</text>
+
+      <view class="tips-card">
+        <text class="tips-title">接下来您可以：</text>
+        <view class="tip-item">
+          <view class="tip-icon-wrap" style="background: linear-gradient(135deg, #3b82f6, #6366f1);">
+            <text class="tip-icon">📱</text>
+          </view>
+          <text class="tip-text">在"设备"页面添加您的设备</text>
+        </view>
+        <view class="tip-item">
+          <view class="tip-icon-wrap" style="background: linear-gradient(135deg, #f59e0b, #eab308);">
+            <text class="tip-icon">⚡</text>
+          </view>
+          <text class="tip-text">在"规则"页面创建自动化</text>
+        </view>
+        <view class="tip-item">
+          <view class="tip-icon-wrap" style="background: linear-gradient(135deg, #ec4899, #f43f5e);">
+            <text class="tip-icon">🎨</text>
+          </view>
+          <text class="tip-text">在"设置"页面个性化定制</text>
+        </view>
+      </view>
+    </view>
+
+    <button class="primary-btn success" bindtap="onFinish">
+      <text class="btn-text">进入首页</text>
+      <text class="btn-arrow">🚀</text>
+    </button>
+  </view>
+
+  <view class="progress-bar">
+    <view class="progress-step {{step >= 1 ? 'active' : ''}}">
+      <text wx:if="{{step < 1}}">1</text>
+      <text wx:else>✓</text>
+    </view>
+    <view class="progress-line {{step >= 2 ? 'active' : ''}}"></view>
+    <view class="progress-step {{step >= 2 ? 'active' : ''}}">
+      <text wx:if="{{step < 2}}">2</text>
+      <text wx:else>✓</text>
+    </view>
+    <view class="progress-line {{step >= 3 ? 'active' : ''}}"></view>
+    <view class="progress-step {{step >= 3 ? 'active' : ''}}">
+      <text wx:if="{{step < 3}}">3</text>
+      <text wx:else>✓</text>
+    </view>
+  </view>
+</view>

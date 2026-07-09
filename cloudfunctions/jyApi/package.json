@@ -1,0 +1,10 @@
+{
+  "name": "jyApi",
+  "version": "1.0.0",
+  "description": "聚英云平台 API 代理云函数",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "axios": "^1.6.0"
+  }
+}
