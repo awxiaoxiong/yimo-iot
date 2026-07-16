@@ -6,25 +6,25 @@ Component({
         pagePath: "/pages/index/index",
         text: "首页",
         icon: "🏠",
-        iconActive: "🏠"
+        badge: false
       },
       {
         pagePath: "/pages/devices/devices",
-        text: "设备",
+        text: "我的设备",
         icon: "📱",
-        iconActive: "📱"
+        badge: false
       },
       {
         pagePath: "/pages/rules/rules",
-        text: "规则",
+        text: "智能联动",
         icon: "⏰",
-        iconActive: "⏰"
+        badge: false
       },
       {
         pagePath: "/pages/settings/settings",
-        text: "设置",
+        text: "个人中心",
         icon: "⚙️",
-        iconActive: "⚙️"
+        badge: false
       }
     ]
   },
@@ -32,13 +32,8 @@ Component({
   methods: {
     switchTab(e) {
       const data = e.currentTarget.dataset;
-      const url = data.path;
-      
-      wx.switchTab({ url });
-      
-      this.setData({
-        selected: data.index
-      });
+      wx.switchTab({ url: data.path });
+      this.setData({ selected: data.index });
     }
   }
 });

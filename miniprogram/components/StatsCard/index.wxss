@@ -1,0 +1,50 @@
+.stats-card {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 32rpx 16rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.03);
+}
+
+.stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stat-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.stat-num {
+  font-size: 44rpx;
+  font-weight: 300;
+  color: #1a1a1a;
+  line-height: 1;
+}
+
+.stat-num.stat-online {
+  font-weight: 600;
+  color: #07c160;
+}
+
+.stat-num.stat-active {
+  font-weight: 600;
+  color: #1989fa;
+}
+
+.stat-label {
+  font-size: 24rpx;
+  color: #969799;
+  margin-top: 8rpx;
+}
+
+.stat-divider {
+  width: 2rpx;
+  height: 60rpx;
+  background: #ebedf0;
+  flex-shrink: 0;
+}

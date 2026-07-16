@@ -1,0 +1,9 @@
+{
+  "name": "maintenance",
+  "version": "1.0.0",
+  "description": "定时运维：日志清理 + 数据备份",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

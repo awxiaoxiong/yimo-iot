@@ -1,184 +1,199 @@
-<view class="page">
-  <!-- 顶部渐变导航栏 -->
-  <view class="hero-header">
+<view class="home">
+
+  <!-- ====== Hero 区域：渐变背景 + 问候 + 统计 ====== -->
+  <view class="hero">
     <view class="hero-bg"></view>
     <view class="hero-content">
       <view class="hero-greeting">
-        <text class="greeting-text">{{greetingText}}</text>
-        <text class="greeting-name" bindtap="onEditName">{{appName}} ✏️</text>
+        <text class="hero-title">{{greeting}}</text>
+        <text class="hero-sub">欢迎回家</text>
       </view>
-      <view class="hero-actions">
-        <view class="hero-btn" bindtap="onRefresh">
-          <text class="{{refreshing ? 'spin' : ''}}">🔄</text>
+      <view class="hero-stats">
+        <view class="hero-stat">
+          <text class="hero-stat-num">{{totalDevices}}</text>
+          <text class="hero-stat-label">设备</text>
         </view>
-        <view class="hero-btn" bindtap="onAddDevice">
-          <text>➕</text>
+        <view class="hero-stat-divider"></view>
+        <view class="hero-stat">
+          <text class="hero-stat-num online">{{onlineCount}}</text>
+          <text class="hero-stat-label">在线</text>
         </view>
-      </view>
-    </view>
-  </view>
-
-  <!-- 状态概览卡片 -->
-  <view class="stats-card">
-    <view class="stats-glow"></view>
-    <view class="stats-item">
-      <view class="stats-value success">{{onlineCount}}</view>
-      <view class="stats-label">在线</view>
-    </view>
-    <view class="stats-divider"></view>
-    <view class="stats-item">
-      <view class="stats-value danger">{{offlineCount}}</view>
-      <view class="stats-label">离线</view>
-    </view>
-    <view class="stats-divider"></view>
-    <view class="stats-item">
-      <view class="stats-value">{{onCount}}</view>
-      <view class="stats-label">开启中</view>
-    </view>
-    <view class="stats-divider"></view>
-    <view class="stats-item">
-      <view class="stats-value warning">{{sensorCount}}</view>
-      <view class="stats-label">传感器</view>
-    </view>
-  </view>
-
-  <!-- 传感器实时监测 -->
-  <view class="section" wx:if="{{sensors.length > 0}}">
-    <view class="section-header">
-      <view class="section-title">
-        <view class="title-dot"></view>
-        <text>实时监测</text>
-      </view>
-      <view class="section-tag">LIVE</view>
-    </view>
-    <scroll-view scroll-x class="sensor-scroll" enhanced show-scrollbar="{{false}}">
-      <view class="sensor-list">
-        <view class="sensor-card" wx:for="{{sensors}}" wx:key="id">
-          <view class="sensor-icon-wrap">
-            <text class="sensor-icon">{{item.icon || '🌡️'}}</text>
-            <view class="sensor-pulse"></view>
-          </view>
-          <view class="sensor-name">{{item.name}}</view>
-          <view class="sensor-value">
-            <text class="value-num">{{item.value}}</text>
-            <text class="value-unit">{{item.unit}}</text>
-          </view>
-          <view class="sensor-bar">
-            <view class="sensor-bar-fill" style="width: {{item.percent || 60}}%"></view>
-          </view>
-        </view>
-      </view>
-    </scroll-view>
-  </view>
-
-  <!-- 快捷控制 -->
-  <view class="section">
-    <view class="section-header">
-      <view class="section-title">
-        <view class="title-dot"></view>
-        <text>快捷控制</text>
-      </view>
-      <view class="section-more">
-        <text bindtap="onToggleSort" class="sort-btn">{{isSorting ? '完成' : '排序'}}</text>
-        <text class="more-divider"> · </text>
-        <text bindtap="goToDevices">更多 ›</text>
-      </view>
-    </view>
-
-    <view class="device-grid {{isSorting ? 'sorting' : ''}}">
-      <block wx:for="{{devices}}" wx:key="id">
-        <view
-          class="device-card {{item.state ? 'on' : ''}} {{item.online === false ? 'offline' : ''}} {{isSorting ? 'sortable' : ''}} {{dragIndex === index ? 'dragging' : ''}}"
-          style="--device-color: {{item.style.color || '#6366f1'}}; {{isSorting && dragIndex >= 0 ? 'transform: translateY(' + (index === dragIndex ? 0 : (index < dragIndex ? -10 : 10)) + 'rpx);' : ''}}"
-          data-id="{{item.id}}"
-          data-index="{{index}}"
-        >
-          <view class="device-card-bg"></view>
-          <view class="drag-handle" wx:if="{{isSorting}}" catchtouchstart="onDragStart" catchtouchmove="onDragMove" catchtouchend="onDragEnd" catchtouchcancel="onDragEnd" data-index="{{index}}">
-            <text class="drag-icon">⇅</text>
-          </view>
-          <view class="device-card-inner" bindtap="{{isSorting ? '' : 'onToggleDevice'}}" data-id="{{item.id}}" data-index="{{index}}">
-            <view class="device-icon-wrap">
-              <text class="device-icon">{{item.icon || '🔌'}}</text>
-            </view>
-            <view class="device-name">{{item.name}}</view>
-            <view class="device-group">
-              {{item.online === false ? '离线' : (item.group || '默认分组')}}
-            </view>
-            
-            <view wx:if="{{item.type === 'sensor'}}" class="sensor-inline">
-              <text class="sensor-inline-value">{{item.value}}</text>
-              <text class="sensor-inline-unit">{{item.unit}}</text>
-            </view>
-            
-            <view wx:else class="device-switch {{item.state ? 'on' : ''}}">
-              <view class="switch-track">
-                <view class="switch-thumb"></view>
-              </view>
-            </view>
-          </view>
-        </view>
-      </block>
-
-      <view class="device-card add" bindtap="onAddDevice" wx:if="{{!isSorting}}">
-        <view class="add-inner">
-          <view class="add-icon-circle">
-            <text class="add-icon">+</text>
-          </view>
-          <view class="add-text">添加设备</view>
+        <view class="hero-stat-divider"></view>
+        <view class="hero-stat">
+          <text class="hero-stat-num">{{activeChannels}}</text>
+          <text class="hero-stat-label">开启</text>
         </view>
       </view>
     </view>
   </view>
 
-  <!-- 最近操作 -->
-  <view class="section" wx:if="{{recentLogs.length > 0}}">
-    <view class="section-header">
-      <view class="section-title">
-        <view class="title-dot"></view>
-        <text>最近操作</text>
-      </view>
-    </view>
-    <view class="log-card">
-      <view class="log-item" wx:for="{{recentLogs}}" wx:key="id">
-        <view class="log-icon">{{item.icon}}</view>
-        <view class="log-content">
-          <view class="log-text">{{item.text}}</view>
-          <view class="log-time">{{item.time}}</view>
+  <!-- ====== 主体内容 ====== -->
+  <view class="body">
+
+    <!-- 环境监测 -->
+    <block wx:if="{{hasAnySensor}}">
+      <view class="env-row">
+        <view class="env-item" wx:if="{{hasTempSensor}}">
+          <view class="env-icon temp">🌡️</view>
+          <view class="env-data">
+            <text class="env-value">{{currentTemp}}<text class="env-unit">°C</text></text>
+            <text class="env-label">温度</text>
+          </view>
+        </view>
+        <view class="env-item" wx:if="{{hasHumiditySensor}}">
+          <view class="env-icon hum">💧</view>
+          <view class="env-data">
+            <text class="env-value">{{currentHumidity}}<text class="env-unit">%</text></text>
+            <text class="env-label">湿度</text>
+          </view>
+        </view>
+        <view class="env-item">
+          <view class="env-icon pow">⚡</view>
+          <view class="env-data">
+            <text class="env-value">{{totalPower}}<text class="env-unit">W</text></text>
+            <text class="env-label">功率</text>
+          </view>
         </view>
       </view>
+    </block>
+
+    <!-- 我的场景 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-title">场景模式</text>
+        <text class="section-action" bindtap="onOpenSceneEditor">+ 新建</text>
+      </view>
+      <scroll-view class="scene-scroll" scroll-x wx:if="{{scenes.length > 0}}">
+        <view class="scene-item" wx:for="{{scenes}}" wx:key="id" data-id="{{item.id}}" bindtap="onTapScene">
+          <view class="scene-icon-wrap">{{item.icon || '🎬'}}</view>
+          <text class="scene-name">{{item.name}}</text>
+          <text class="scene-meta">{{item.actions.length}} 个动作</text>
+        </view>
+      </scroll-view>
+      <view wx:else class="scene-empty" bindtap="onOpenSceneEditor">
+        <text class="scene-empty-icon">+</text>
+        <text class="scene-empty-text">创建「回家」「离家」等一键场景</text>
+      </view>
     </view>
-  </view>
 
-  <!-- 空状态 -->
-  <view class="empty-wrap" wx:if="{{devices.length === 0}}">
-    <view class="empty-illustration">🏠</view>
-    <view class="empty-title">欢迎来到 Yimo 智控</view>
-    <view class="empty-desc">添加您的第一个设备，开始智能生活</view>
-    <view class="empty-btn" bindtap="onAddDevice">立即添加</view>
-  </view>
+    <!-- 快捷控制 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-title">快捷控制</text>
+        <view class="section-actions">
+          <text class="section-action {{isSorting ? 'active' : ''}}" bindtap="onToggleSort">{{isSorting ? '完成' : '排序'}}</text>
+          <text class="section-action" bindtap="goToDevices" wx:if="{{!isSorting}}">全部</text>
+        </view>
+      </view>
 
-  <!-- 底部安全间距 -->
-  <view class="tab-bar-safe"></view>
-
-  <!-- 编辑名称弹窗 -->
-  <view class="modal-mask" wx:if="{{showEditName}}" bindtap="onCloseEditName"></view>
-  <view class="modal-content" wx:if="{{showEditName}}">
-    <view class="modal-header">
-      <text class="modal-title">修改名称</text>
-      <view class="modal-close" bindtap="onCloseEditName">✕</view>
-    </view>
-    <view class="modal-body">
-      <input
-        class="name-input"
-        placeholder="请输入小程序名称"
-        value="{{tempName}}"
-        bindinput="onNameInput"
+      <van-notice-bar
+        wx:if="{{isSorting}}"
+        left-icon="info-o"
+        mode="closeable"
+        text="{{selectedIndex === -1 ? '点击卡片选中，再点其他位置插入' : '已选中，点击目标位置移动'}}"
+        color="#1989fa"
+        background="#ecf9ff"
+        custom-class="sort-notice"
       />
+
+      <view class="grid {{isSorting ? 'sorting' : ''}}">
+        <block wx:for="{{channelList}}" wx:key="id">
+          <!-- 排序模式 -->
+          <view
+            wx:if="{{isSorting}}"
+            class="card sort-card {{selectedIndex === index ? 'selected' : ''}}"
+            data-index="{{index}}"
+            data-channel-id="{{item.id}}"
+            catchtap="onSortTap"
+            catchtouchstart="onSortTouchStart"
+            catchtouchmove="onSortTouchMove"
+            catchtouchend="onSortTouchEnd"
+          >
+            <view class="sort-num">{{index + 1}}</view>
+            <view class="card-icon" style="background: {{item.iconColor}}15;">
+              <text>{{item.icon}}</text>
+            </view>
+            <text class="card-name">{{item.name}}</text>
+          </view>
+          <!-- 正常模式 -->
+          <view
+            wx:else
+            class="card {{item.isOn ? 'on' : ''}}"
+            style="{{item.isOn ? '--accent: ' + item.iconColor + ';' : ''}}"
+            data-channel-id="{{item.id}}"
+            catchtap="toggleChannel"
+          >
+            <view class="card-top">
+              <view class="card-icon" style="background: {{item.isOn ? item.iconColor + '18' : '#f1f2f6'}};">
+                <text>{{item.icon}}</text>
+              </view>
+              <van-switch
+                checked="{{item.isOn}}"
+                active-color="{{item.iconColor}}"
+                size="20px"
+                data-channel-id="{{item.id}}"
+                bindchange="toggleChannel"
+                catchtap="noop2"
+              />
+            </view>
+            <view class="card-info">
+              <text class="card-name {{item.isOn ? 'on' : ''}}">{{item.name}}</text>
+              <text class="card-sub">{{item.deviceName}}</text>
+            </view>
+          </view>
+        </block>
+      </view>
     </view>
-    <view class="modal-footer">
-      <button class="modal-btn cancel" bindtap="onCloseEditName">取消</button>
-      <button class="modal-btn confirm" bindtap="onSaveName">保存</button>
+
+    <!-- 设备健康 -->
+    <view class="health" wx:if="{{totalDevices > 0}}">
+      <view class="health-icon {{onlineCount === totalDevices ? 'ok' : 'warn'}}">
+        {{onlineCount === totalDevices ? '✓' : '!'}}
+      </view>
+      <view class="health-text">
+        <text class="health-title">设备状态</text>
+        <text class="health-desc">{{onlineCount === totalDevices ? '全部设备运行正常' : (totalDevices - onlineCount) + ' 台设备离线'}}</text>
+      </view>
     </view>
+
   </view>
+
+  <!-- 场景编辑弹窗 -->
+  <van-popup
+    show="{{sceneEditorOpen}}"
+    position="bottom"
+    round
+    closeable
+    close-icon-position="top-right"
+    bind:close="onCloseSceneEditor"
+    custom-style="max-height: 82vh;"
+  >
+    <view class="popup-header">
+      <text class="popup-title">{{editingSceneId ? '编辑场景' : '新建场景'}}</text>
+    </view>
+    <view class="popup-body">
+      <van-cell-group inset>
+        <van-field label="名称" value="{{sceneName}}" placeholder="如：回家模式" bind:change="onSceneNameInput" />
+        <van-field label="图标" value="{{sceneIcon}}" placeholder="🎬" bind:change="onSceneIconInput" />
+      </van-cell-group>
+      <view class="popup-sub">选择要控制的通道</view>
+      <view class="popup-channels">
+        <view class="popup-ch" wx:for="{{sceneChannels}}" wx:key="id">
+          <view class="popup-ch-meta">
+            <text class="popup-ch-name">{{item.name}}</text>
+            <text class="popup-ch-dev">{{item.deviceName}}</text>
+          </view>
+          <view class="seg">
+            <text class="seg-btn {{item.target === 'off' ? 'active' : ''}}" data-idx="{{index}}" data-val="off" bindtap="onSceneChannelTarget">关</text>
+            <text class="seg-btn {{item.target === 'on' ? 'active' : ''}}" data-idx="{{index}}" data-val="on" bindtap="onSceneChannelTarget">开</text>
+            <text class="seg-btn {{!item.target ? 'active' : ''}}" data-idx="{{index}}" data-val="" bindtap="onSceneChannelTarget">跳过</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="popup-footer">
+      <van-button type="primary" block round bindtap="onSaveScene">保存场景</van-button>
+    </view>
+  </van-popup>
+
 </view>

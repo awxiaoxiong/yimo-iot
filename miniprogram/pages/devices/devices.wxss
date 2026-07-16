@@ -1,460 +1,213 @@
-/* ============================================
-   设备管理页样式 v2.0 - 科技感设计
-   ============================================ */
-
-.page {
+.devices-page {
   min-height: 100vh;
-  background: #f1f5f9;
-  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
-}
-
-/* ============================================
-   顶部导航
-   ============================================ */
-.page-header {
-  position: relative;
-  height: 200rpx;
-  overflow: hidden;
-}
-
-.header-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
-}
-
-.header-bg::before {
-  content: '';
-  position: absolute;
-  top: -80rpx;
-  right: -60rpx;
-  width: 240rpx;
-  height: 240rpx;
-  background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 65%);
-  border-radius: 50%;
-}
-
-.header-content {
-  position: relative;
-  z-index: 2;
+  box-sizing: border-box;
+  background: #f5f6fa;
+  padding: 0 24rpx;
+  padding-top: calc(100rpx + env(safe-area-inset-top));
+  padding-bottom: calc(150rpx + env(safe-area-inset-bottom));
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 32rpx;
-  padding-top: calc(60rpx + env(safe-area-inset-top));
-}
-
-.header-left,
-.header-right {
-  width: 72rpx;
-}
-
-.back-btn,
-.add-btn {
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(10px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  border: 1rpx solid rgba(255, 255, 255, 0.25);
-}
-
-.back-btn:active,
-.add-btn:active {
-  transform: scale(0.9);
-  background: rgba(255, 255, 255, 0.3);
-}
-
-.back-icon {
-  font-size: 44rpx;
-  color: #fff;
-  font-weight: 300;
-  margin-top: -4rpx;
-}
-
-.add-icon {
-  font-size: 40rpx;
-  color: #fff;
-  font-weight: 300;
-}
-
-.header-title {
-  font-size: 36rpx;
-  font-weight: 700;
-  color: #fff;
-  letter-spacing: 2rpx;
-}
-
-/* ============================================
-   分组筛选标签
-   ============================================ */
-.group-tabs {
-  position: relative;
-  z-index: 5;
-  margin: -24rpx 32rpx 24rpx;
-  background: #fff;
-  border-radius: 24rpx;
-  padding: 20rpx 0;
-  box-shadow: 0 8rpx 32rpx rgba(99, 102, 241, 0.15);
-  overflow: hidden;
-}
-
-.tabs-scroll {
-  white-space: nowrap;
-}
-
-.tabs-list {
-  display: inline-flex;
-  padding: 0 16rpx;
-  gap: 12rpx;
-}
-
-.tab-item {
-  display: inline-flex;
   flex-direction: column;
-  align-items: center;
-  padding: 16rpx 28rpx;
-  background: #f1f5f9;
-  border-radius: 16rpx;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  min-width: 100rpx;
+  gap: 24rpx;
 }
 
-.tab-item.active {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  box-shadow: 0 4rpx 16rpx rgba(99, 102, 241, 0.3);
+.tab-bar-safe {
+  height: 0;
 }
 
-.tab-count {
-  font-size: 32rpx;
-  font-weight: 800;
-  color: #94a3b8;
-  line-height: 1.2;
-  transition: color 0.25s ease;
-}
-
-.tab-item.active .tab-count {
-  color: #fff;
-}
-
-.tab-text {
-  font-size: 22rpx;
-  color: #64748b;
-  margin-top: 4rpx;
-  transition: color 0.25s ease;
-}
-
-.tab-item.active .tab-text {
-  color: rgba(255, 255, 255, 0.9);
-}
-
-/* ============================================
-   设备列表
-   ============================================ */
-.device-list {
-  padding: 0 32rpx;
-}
-
-.device-row {
+/* ---------- 搜索栏 + 添加按钮 ---------- */
+.action-bar {
   display: flex;
   align-items: center;
+  gap: 16rpx;
+  padding: 24rpx;
   background: #fff;
   border-radius: 24rpx;
-  padding: 28rpx 24rpx;
-  margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 12rpx rgba(15, 23, 42, 0.04);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.04);
 }
 
-.device-row:active {
-  transform: scale(0.985);
-  box-shadow: 0 1rpx 6rpx rgba(15, 23, 42, 0.04);
-}
-
-/* 设备图标 */
-.device-icon-wrap {
-  position: relative;
-  width: 100rpx;
-  height: 100rpx;
-  border-radius: 24rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 24rpx;
-  flex-shrink: 0;
-  transition: all 0.3s ease;
-}
-
-.device-icon {
-  font-size: 48rpx;
-}
-
-.device-online-dot {
-  position: absolute;
-  bottom: 4rpx;
-  right: 4rpx;
-  width: 16rpx;
-  height: 16rpx;
-  background: #cbd5e1;
-  border-radius: 50%;
-  border: 3rpx solid #fff;
-  transition: all 0.3s ease;
-}
-
-.device-online-dot.on {
-  background: #10b981;
-  box-shadow: 0 0 12rpx rgba(16, 185, 129, 0.5);
-}
-
-.device-online-dot.off {
-  background: #ef4444;
-  box-shadow: 0 0 12rpx rgba(239, 68, 68, 0.5);
-}
-
-/* 设备信息 */
-.device-info {
+.search-wrap {
   flex: 1;
   min-width: 0;
 }
 
-.device-name-row {
+.add-btn {
+  flex-shrink: 0;
+}
+
+/* ---------- 列表标题栏 ---------- */
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8rpx;
+}
+
+.list-title-row {
   display: flex;
   align-items: center;
   gap: 12rpx;
-  margin-bottom: 8rpx;
 }
 
-.device-name {
-  font-size: 30rpx;
+.list-title {
+  font-size: 34rpx;
   font-weight: 600;
-  color: #1e293b;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: #1a1a2e;
 }
 
-.device-type-tag {
-  padding: 4rpx 12rpx;
-  background: #f1f5f9;
-  border-radius: 8rpx;
-  font-size: 20rpx;
-  color: #64748b;
-  font-weight: 500;
-  flex-shrink: 0;
-}
-
-.device-meta {
-  display: flex;
-  align-items: center;
-  margin-bottom: 10rpx;
-}
-
-.meta-item {
-  font-size: 24rpx;
-  color: #94a3b8;
-  display: flex;
-  align-items: center;
-}
-
-.meta-dot {
-  width: 10rpx;
-  height: 10rpx;
-  border-radius: 50%;
-  background: #cbd5e1;
-  margin-right: 8rpx;
-  transition: all 0.3s ease;
-}
-
-.meta-dot.on {
-  background: #10b981;
-  box-shadow: 0 0 8rpx rgba(16, 185, 129, 0.4);
-}
-
-.meta-dot.off {
-  background: #ef4444;
-  box-shadow: 0 0 8rpx rgba(239, 68, 68, 0.4);
-}
-
-.meta-divider {
-  margin: 0 12rpx;
-  color: #cbd5e1;
-  font-size: 20rpx;
-}
-
-.device-group-tag {
-  display: inline-block;
-  padding: 4rpx 14rpx;
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
-  border-radius: 8rpx;
-  font-size: 20rpx;
-  color: #6366f1;
-  font-weight: 500;
-}
-
-/* 设备操作区 */
-.device-action {
-  margin-left: 16rpx;
-  flex-shrink: 0;
-}
-
-.toggle-switch {
-  position: relative;
-  width: 100rpx;
-  height: 56rpx;
-}
-
-.toggle-track {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: #e2e8f0;
-  border-radius: 28rpx;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  overflow: hidden;
-}
-
-.toggle-switch.on .toggle-track {
-  background: linear-gradient(135deg, #10b981, #34d399);
-  box-shadow: 0 4rpx 12rpx rgba(16, 185, 129, 0.3);
-}
-
-.toggle-thumb {
-  position: absolute;
-  top: 4rpx;
-  left: 4rpx;
-  width: 48rpx;
-  height: 48rpx;
-  background: #fff;
-  border-radius: 50%;
-  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.15);
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.toggle-switch.on .toggle-thumb {
-  transform: translateX(44rpx);
-}
-
-/* 传感器读数 */
-.sensor-read {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.read-value {
-  font-size: 36rpx;
-  font-weight: 800;
-  background: linear-gradient(135deg, #06b6d4, #6366f1);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  line-height: 1.1;
-}
-
-.read-unit {
-  font-size: 20rpx;
-  color: #94a3b8;
-  margin-top: 2rpx;
-}
-
-/* ============================================
-   空状态
-   ============================================ */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 120rpx 60rpx;
-}
-
-.empty-icon {
-  font-size: 120rpx;
-  margin-bottom: 28rpx;
-  opacity: 0.5;
-}
-
-.empty-title {
-  font-size: 32rpx;
-  font-weight: 600;
-  color: #1e293b;
-  margin-bottom: 8rpx;
-}
-
-.empty-desc {
+.sort-btn {
   font-size: 26rpx;
-  color: #94a3b8;
-  text-align: center;
-  margin-bottom: 36rpx;
-}
-
-.empty-btn {
-  padding: 22rpx 56rpx;
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  color: #fff;
-  border-radius: 48rpx;
-  font-size: 28rpx;
-  font-weight: 600;
-  box-shadow: 0 8rpx 24rpx rgba(99, 102, 241, 0.3);
-  transition: all 0.3s ease;
-}
-
-.empty-btn:active {
-  transform: scale(0.96);
-}
-
-/* ============================================
-   底部操作栏
-   ============================================ */
-.bottom-bar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  background: #fff;
-  box-shadow: 0 -4rpx 24rpx rgba(15, 23, 42, 0.06);
-  padding: 20rpx 32rpx;
-  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
-  z-index: 50;
-}
-
-.bottom-action {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6rpx;
-  padding: 12rpx 0;
+  color: #999;
+  padding: 10rpx 24rpx;
+  border-radius: 32rpx;
+  background: #f5f6fa;
+  font-weight: 500;
   transition: all 0.2s ease;
 }
 
-.bottom-action:active {
-  opacity: 0.7;
+.sort-btn.active {
+  color: #fff;
+  background: #1989fa;
+  box-shadow: 0 4rpx 12rpx rgba(25, 137, 250, 0.3);
 }
 
-.action-icon {
-  font-size: 36rpx;
+/* ---------- 空状态 ---------- */
+.empty-wrap {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 60rpx 0;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.04);
 }
 
-.action-text {
+/* ---------- 设备列表 ---------- */
+.device-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.footer-mono {
   font-size: 22rpx;
-  color: #64748b;
   font-weight: 500;
+  color: #999;
+  font-family: monospace;
 }
 
-.bottom-divider {
-  width: 1rpx;
-  height: 60rpx;
-  background: linear-gradient(180deg, transparent, #e2e8f0, transparent);
+/* ---------- 添加设备抽屉 ---------- */
+.add-header {
+  padding: 36rpx 32rpx;
+  text-align: center;
+  border-bottom: 2rpx solid #f0f0f0;
+  background: #fff;
+}
+
+.add-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.add-subtitle {
+  display: block;
+  font-size: 26rpx;
+  color: #999;
+  margin-top: 8rpx;
+}
+
+.add-body {
+  max-height: 65vh;
+  box-sizing: border-box;
+  background: #fff;
+}
+
+.add-body-inner {
+  padding: 24rpx 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+/* 通道配置 */
+.ch-config-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 24rpx 12rpx;
+}
+
+.ch-config-title {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #1a1a2e;
+}
+
+.ch-config-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  padding: 0 24rpx 16rpx;
+}
+
+.ch-config-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 20rpx 24rpx;
+  background: #f5f6fa;
+  border-radius: 16rpx;
+}
+
+.ch-num-badge {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 50%;
+  background: #e8f4fd;
+  color: #1989fa;
+  font-size: 26rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ch-name-input {
+  flex: 1;
+  height: 64rpx;
+  padding: 0 20rpx;
+  border-radius: 12rpx;
+  background: #fff;
+  border: 2rpx solid #f0f0f0;
+  font-size: 28rpx;
+  color: #1a1a2e;
+}
+
+.input-placeholder {
+  color: #bbb;
+}
+
+.ch-del-btn {
+  color: #ee0a24;
+  font-size: 30rpx;
+  flex-shrink: 0;
+  padding: 10rpx;
+}
+
+.ch-del-btn.disabled {
+  opacity: 0.3;
+  color: #bbb;
+}
+
+/* 底部按钮 */
+.add-footer {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 24rpx 32rpx;
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  border-top: 2rpx solid #f0f0f0;
+  background: #fff;
+}
+
+.add-footer .van-button {
+  flex: 1;
 }

@@ -1,208 +1,575 @@
-<view class="page">
-  <!-- 顶部导航 -->
-  <view class="page-header">
-    <view class="header-bg"></view>
-    <view class="header-content">
-      <view class="header-left" bindtap="onBack">
-        <view class="back-btn">
-          <text class="back-icon">‹</text>
-        </view>
+<view class="rules-page">
+
+  <!-- ============ 引擎心跳面板 ============ -->
+  <view class="engine-status-card {{engineCodeOld ? 'oldcode' : engineStatusAge > 120 ? 'stale' : engineStatusAge >= 0 ? 'fresh' : 'unknown'}}">
+    <view class="engine-status-row">
+      <view class="engine-status-icon">
+        <text>{{engineCodeOld ? '🔴' : engineStatusAge >= 0 && engineStatusAge <= 120 ? '🟢' : engineStatusAge > 120 ? '🟡' : '⚪'}}</text>
       </view>
-      <view class="header-title">规则配置</view>
-      <view class="header-right" bindtap="onAddRule">
-        <view class="add-btn">
-          <text class="add-icon">+</text>
+      <view class="engine-status-body">
+        <text class="engine-status-title">规则引擎 {{engineCodeOld ? '(代码未更新)' : ''}}</text>
+        <text class="engine-status-text">{{engineStatusText}}</text>
+        <text wx:if="{{engineCodeOld}}" class="engine-status-hint">请到「微信开发者工具 → 云开发 → 云函数 → ruleEngine」右键「上传并部署：云端安装依赖（不上传 node_modules）」，上传完回这里下拉刷新即可</text>
+        <text wx:elif="{{engineWriteError}}" class="engine-status-hint">心跳写入失败：{{engineWriteError}}<br/>请到「云开发控制台 → 数据库」确认集合 engine_heartbeat 已存在（权限：仅创建者可读写）</text>
+        <text wx:elif="{{engineStatus && engineStatus.totalRuns > 0}}" class="engine-status-meta">
+          累计运行 {{engineStatus.totalRuns}} 次 · 触发 {{engineStatus.totalFired}} 次
+        </text>
+      </view>
+      <view class="engine-status-actions">
+        <view class="engine-debug-btn" catchtap="onDebugRules">
+          <text class="engine-debug-icon">🔍</text>
+          <text class="engine-debug-text">调试</text>
+        </view>
+        <view class="engine-scan-btn {{manualScanning ? 'loading' : ''}}" catchtap="onManualScan">
+          <text class="engine-scan-icon">{{manualScanning ? '⏳' : '▶'}}</text>
+          <text class="engine-scan-text">{{manualScanning ? '扫描中' : '立即扫描'}}</text>
         </view>
       </view>
     </view>
   </view>
 
-  <!-- 类型切换 -->
-  <view class="type-tabs">
-    <view class="tabs-card">
-      <view
-        class="type-item {{currentTab === 'timer' ? 'active' : ''}}"
-        bindtap="onTabChange"
-        data-tab="timer"
-      >
-        <view class="type-icon-wrap">
-          <text class="type-icon">⏰</text>
-        </view>
-        <view class="type-info">
-          <view class="type-name">定时规则</view>
-          <view class="type-count">{{timerRules.length}} 条</view>
-        </view>
-      </view>
-      <view
-        class="type-item {{currentTab === 'signal' ? 'active' : ''}}"
-        bindtap="onTabChange"
-        data-tab="signal"
-      >
-        <view class="type-icon-wrap">
-          <text class="type-icon">🔗</text>
-        </view>
-        <view class="type-info">
-          <view class="type-name">信号关联</view>
-          <view class="type-count">{{signalRules.length}} 条</view>
-        </view>
-      </view>
-      <view
-        class="type-item {{currentTab === 'scene' ? 'active' : ''}}"
-        bindtap="onTabChange"
-        data-tab="scene"
-      >
-        <view class="type-icon-wrap">
-          <text class="type-icon">🎬</text>
-        </view>
-        <view class="type-info">
-          <view class="type-name">场景模式</view>
-          <view class="type-count">{{sceneRules.length}} 条</view>
-        </view>
-      </view>
+  <!-- ============ 分段控件Tab ============ -->
+  <van-tabs active="{{ activeSubTabIndex }}" bind:change="onTabChange" color="#1989fa" line-width="40px">
+    <van-tab title="⏱️ 定时" name="time" />
+    <van-tab title="🌡️ 传感器" name="sensor" />
+    <van-tab title="🔗 联动" name="linkage" />
+    <van-tab title="📡 事件" name="event" />
+  </van-tabs>
+
+  <!-- ============ 标题行 ============ -->
+  <view class="title-row">
+    <text class="section-title">{{activeSubTab === 'time' ? '定时计划任务' : activeSubTab === 'sensor' ? '传感器阈值联动' : activeSubTab === 'linkage' ? '设备互锁联动' : '设备上下线事件'}}</text>
+    <view class="add-rule-btn" bindtap="onOpenAddModal">
+      <text class="add-rule-plus">+</text>
+      <text class="add-rule-text">新建规则</text>
     </view>
   </view>
 
-  <!-- 定时规则列表 -->
-  <view class="content-area" wx:if="{{currentTab === 'timer'}}">
-    <view class="list-header">
-      <view class="list-title">
-        <view class="title-dot"></view>
-        定时规则
+  <!-- ============ 空状态 ============ -->
+  <block wx:if="{{filteredRules.length === 0}}">
+    <view class="empty-state">
+      <text class="empty-icon">✨</text>
+      <view class="empty-text-wrap">
+        <text class="empty-title">暂未配置自动化规则</text>
+        <text class="empty-desc">点击右上角"新建"快速绑定一个{{activeSubTab === 'time' ? '定时' : activeSubTab === 'sensor' ? '传感器' : activeSubTab === 'linkage' ? '联动' : '事件'}}规则</text>
       </view>
     </view>
+  </block>
 
+  <!-- ============ 规则卡片列表 ============ -->
+  <block wx:else>
     <view class="rule-list">
-      <view
-        class="rule-card {{item.enabled ? '' : 'disabled'}}"
-        wx:for="{{timerRules}}"
-        wx:key="id"
-        bindtap="onRuleDetail"
-        data-id="{{item.id}}"
-      >
-        <view class="rule-left">
-          <view class="rule-icon-box">
-            <text class="rule-icon">⏰</text>
+      <view class="rule-card {{!item.enabled ? 'is-disabled' : ''}}" wx:for="{{filteredRules}}" wx:key="id">
+
+        <view class="rule-card-header">
+          <view class="rule-header-left">
+            <view class="rule-name-row">
+              <text class="rule-name">{{item.name}}</text>
+              <text wx:if="{{item._isDefault}}" class="example-badge">示例</text>
+            </view>
+            <text class="rule-device-name">设备：{{item.deviceName || '未知设备'}}</text>
           </view>
-        </view>
-        <view class="rule-info">
-          <view class="rule-name-row">
-            <text class="rule-name">{{item.name}}</text>
-            <switch
-              class="rule-switch"
-              checked="{{item.enabled}}"
-              bindchange="onRuleToggle"
+          <view class="rule-header-right">
+            <view class="rule-edit-btn" catchtap="onEditRule" data-id="{{item.id}}">
+              <text class="edit-icon">✏️</text>
+            </view>
+            <view class="rule-delete-btn" catchtap="onDeleteRule" data-id="{{item.id}}">
+              <text class="delete-icon">🗑</text>
+            </view>
+            <van-switch
+              checked="{{ item.enabled }}"
+              size="20px"
               data-id="{{item.id}}"
+              bindchange="onToggleRule"
               catchtap="noop"
             />
           </view>
-          <view class="rule-time">
-            <text class="time-text">{{item.config.triggerTime || '未设置'}}</text>
+        </view>
+
+        <view class="if-then-flow">
+          <view class="flow-side flow-if">
+            <view class="flow-icon-box flow-icon-if">
+              <text class="flow-icon">{{item.triggerIcon}}</text>
+            </view>
+            <view class="flow-text-wrap">
+              <text class="flow-label">如果 (IF)</text>
+              <text class="flow-text">{{item.triggerText}}</text>
+            </view>
           </view>
-          <view class="rule-tags">
-            <text class="tag tag-gray">{{item.config.repeatText || '每天'}}</text>
-            <text class="tag tag-blue">{{item.config.actions.length}} 个动作</text>
+
+          <view class="flow-arrow">
+            <text class="flow-arrow-icon">→</text>
+          </view>
+
+          <view class="flow-side flow-then">
+            <view class="flow-icon-box flow-icon-then">
+              <text class="flow-icon">✨</text>
+            </view>
+            <view class="flow-text-wrap">
+              <text class="flow-label">执行 (THEN)</text>
+              <text class="flow-text">{{item.actionText}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="rule-card-footer">
+          <view class="rule-footer-left">
+            <text class="rule-status-text">状态: {{item.enabled ? '🟢 已启用' : '⚪ 已暂停'}}</text>
+            <text class="last-fired-text" wx:if="{{item.lastFiredText}}">上次触发: {{item.lastFiredText}}</text>
+            <text class="last-fired-text last-fired-never" wx:else>尚未触发</text>
+          </view>
+          <view class="rule-footer-right">
+            <view class="fire-history-btn" catchtap="onViewFireHistory" data-id="{{item.id}}">
+              <text class="btn-icon">📋</text>
+              <text class="btn-label">日志</text>
+            </view>
+            <view class="test-trigger-btn {{triggeredRuleId === item.id ? 'triggered' : ''}} {{!item.enabled ? 'disabled' : ''}}"
+                  catchtap="onTestTrigger" data-id="{{item.id}}">
+              <text wx:if="{{triggeredRuleId === item.id}}" class="trigger-icon">✓</text>
+              <text wx:else class="trigger-icon">▶</text>
+              <text class="trigger-text">{{triggeredRuleId === item.id ? '已下发!' : '模拟触发'}}</text>
+            </view>
           </view>
         </view>
       </view>
+    </view>
+  </block>
 
-      <view class="empty-state" wx:if="{{timerRules.length === 0}}">
-        <view class="empty-icon">⏰</view>
-        <view class="empty-title">暂无定时规则</view>
-        <view class="empty-desc">创建定时任务，自动控制设备</view>
-        <view class="empty-btn" bindtap="onAddRule">创建规则</view>
+  <!-- ============ 新建/编辑规则底部抽屉 ============ -->
+  <view class="modal-overlay" wx:if="{{isAddModalOpen}}" catchtap="onCloseAddModal">
+    <view class="modal-sheet" catchtap="noop">
+
+      <view class="modal-handle"></view>
+
+      <view class="modal-header">
+        <view class="modal-header-text">
+          <text class="modal-title">{{editingRuleId ? '编辑规则' : '新建自动化规则'}}</text>
+          <text class="modal-subtitle">配置 If... Then... 极简执行机制</text>
+        </view>
+        <view class="modal-close-btn" catchtap="onCloseAddModal">
+          <text class="close-label">✕</text>
+        </view>
+      </view>
+
+      <scroll-view class="modal-body" scroll-y>
+
+        <!-- 规则名称 -->
+        <view class="form-group">
+          <text class="form-group-label">规则名称</text>
+          <input class="form-input" type="text" placeholder="例如：温度过高开启空调"
+                 value="{{ruleName}}" bindinput="onRuleNameInput" placeholder-class="form-input-placeholder" />
+        </view>
+
+        <!-- IF部分（蓝色背景卡片） -->
+        <view class="if-section">
+          <text class="section-label if-section-label">如果满足以下条件 (IF)</text>
+
+          <!-- 触发类型选择（5 类） -->
+          <view class="trigger-type-group">
+            <view class="trigger-type-btn {{triggerType === 'time' ? 'active' : ''}}" catchtap="onSelectTriggerType" data-type="time">
+              <text>⏱️ 定时</text>
+            </view>
+            <view class="trigger-type-btn {{triggerType === 'temp' ? 'active' : ''}}" catchtap="onSelectTriggerType" data-type="temp">
+              <text>🌡️ 温度</text>
+            </view>
+            <view class="trigger-type-btn {{triggerType === 'humidity' ? 'active' : ''}}" catchtap="onSelectTriggerType" data-type="humidity">
+              <text>💧 湿度</text>
+            </view>
+            <view class="trigger-type-btn {{triggerType === 'linkage' ? 'active' : ''}}" catchtap="onSelectTriggerType" data-type="linkage">
+              <text>🔗 联动</text>
+            </view>
+            <view class="trigger-type-btn {{triggerType === 'event' ? 'active' : ''}}" catchtap="onSelectTriggerType" data-type="event">
+              <text>📡 事件</text>
+            </view>
+          </view>
+
+          <!-- ========== 定时配置 ========== -->
+          <block wx:if="{{triggerType === 'time'}}">
+            <view class="form-group">
+              <text class="form-group-label">模式</text>
+              <view class="chip-group">
+                <view class="chip-btn {{timeMode === 'single' ? 'active' : ''}}" catchtap="onSelectTimeMode" data-mode="single"><text>单次定时</text></view>
+                <view class="chip-btn {{timeMode === 'pair' ? 'active' : ''}}" catchtap="onSelectTimeMode" data-mode="pair"><text>组合开关</text></view>
+                <view class="chip-btn {{timeMode === 'once' ? 'active' : ''}}" catchtap="onSelectTimeMode" data-mode="once"><text>单次执行</text></view>
+              </view>
+            </view>
+
+            <view class="form-group">
+              <text class="form-group-label">重复周期</text>
+              <view class="chip-group">
+                <view class="chip-btn {{repeat === item.value ? 'active' : ''}}" wx:for="{{repeatOptions}}" wx:key="value"
+                      catchtap="onSelectRepeat" data-repeat="{{item.value}}"><text>{{item.label}}</text></view>
+              </view>
+            </view>
+
+            <view class="form-group" wx:if="{{repeat === 'custom'}}">
+              <text class="form-group-label">自定义星期</text>
+              <view class="chip-group">
+                <view class="chip-btn {{repeatDaysMap[item.value] ? 'active' : ''}}" wx:for="{{weekdayOptions}}" wx:key="value"
+                      catchtap="onToggleRepeatDay" data-day="{{item.value}}"><text>{{item.label}}</text></view>
+              </view>
+            </view>
+
+            <!-- 单次定时：一个时间点 -->
+            <view class="form-group" wx:if="{{timeMode === 'single'}}">
+              <text class="form-group-label">触发时间（北京时间）</text>
+              <picker class="form-picker" mode="time" value="{{triggerValue}}" bindchange="onSingleTimeChange">
+                <view class="time-picker-display">
+                  <text class="time-value">{{triggerValue}}</text>
+                  <text class="picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+
+            <!-- 组合开关：开时间 + 关时间 -->
+            <view wx:if="{{timeMode === 'pair'}}">
+              <view class="condition-row">
+                <view class="form-group form-group-half">
+                  <text class="form-group-label">开启时间</text>
+                  <picker class="form-picker" mode="time" value="{{onTime}}" bindchange="onOnTimeChange">
+                    <view class="time-picker-display"><text class="time-value">{{onTime}}</text><text class="picker-arrow">▾</text></view>
+                  </picker>
+                </view>
+                <view class="form-group form-group-half">
+                  <text class="form-group-label">关闭时间</text>
+                  <picker class="form-picker" mode="time" value="{{offTime}}" bindchange="onOffTimeChange">
+                    <view class="time-picker-display"><text class="time-value">{{offTime}}</text><text class="picker-arrow">▾</text></view>
+                  </picker>
+                </view>
+              </view>
+            </view>
+
+            <!-- 单次执行：日期 + 时间 -->
+            <view wx:if="{{timeMode === 'once'}}">
+              <view class="condition-row">
+                <view class="form-group form-group-half">
+                  <text class="form-group-label">执行日期</text>
+                  <picker class="form-picker" mode="date" value="{{onceDate}}" bindchange="onOnceDateChange">
+                    <view class="picker-value"><text class="picker-text">{{onceDate}}</text><text class="picker-arrow">▾</text></view>
+                  </picker>
+                </view>
+                <view class="form-group form-group-half">
+                  <text class="form-group-label">执行时间</text>
+                  <picker class="form-picker" mode="time" value="{{onceTime}}" bindchange="onOnceTimeChange">
+                    <view class="time-picker-display"><text class="time-value">{{onceTime}}</text><text class="picker-arrow">▾</text></view>
+                  </picker>
+                </view>
+              </view>
+            </view>
+          </block>
+
+          <!-- ========== 传感器配置 ========== -->
+          <block wx:if="{{triggerType === 'temp' || triggerType === 'humidity'}}">
+            <view class="form-group">
+              <text class="form-group-label">监测设备（含传感器）</text>
+              <picker class="form-picker" range="{{sourceDevices}}" range-key="label" value="{{sourceDeviceIndex}}" bindchange="onSourceDeviceChange">
+                <view class="picker-value">
+                  <text class="picker-text">{{sourceDevices[sourceDeviceIndex].label}}</text>
+                  <text class="picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+            <view class="form-group" wx:if="{{sourceChannels.length > 0}}">
+              <text class="form-group-label">传感器通道</text>
+              <picker class="form-picker" range="{{sourceChannels}}" range-key="label" value="{{sourceChannelIndex}}" bindchange="onSourceChannelChange">
+                <view class="picker-value">
+                  <text class="picker-text">{{sourceChannels[sourceChannelIndex].label}}</text>
+                  <text class="picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+            <view wx:if="{{sourceChannels.length === 0}}" class="no-data-hint">
+              <text class="hint-icon">⚠️</text>
+              <text class="hint-text">该设备无传感器通道，请换一个设备或先接入传感器</text>
+            </view>
+            <view class="condition-row" wx:if="{{sourceChannels.length > 0}}">
+              <view class="form-group form-group-half">
+                <text class="form-group-label">判断关系</text>
+                <picker class="form-picker" range="{{conditionOptions}}" range-key="label" value="{{triggerConditionIndex}}" bindchange="onTriggerConditionChange">
+                  <view class="picker-value">
+                    <text class="picker-text">{{conditionOptions[triggerConditionIndex].label}}</text>
+                    <text class="picker-arrow">▾</text>
+                  </view>
+                </picker>
+              </view>
+              <view class="form-group form-group-half">
+                <text class="form-group-label">阈值 ({{triggerType === 'temp' ? '℃' : '%'}})</text>
+                <input class="form-input form-input-center" type="digit" value="{{thresholdValue}}" bindinput="onThresholdInput" placeholder="{{triggerType === 'temp' ? '28' : '65'}}" placeholder-class="form-input-placeholder" />
+              </view>
+            </view>
+          </block>
+
+          <!-- ========== 联动配置 ========== -->
+          <block wx:if="{{triggerType === 'linkage'}}">
+            <view class="form-group">
+              <text class="form-group-label">源设备（被监控通道）</text>
+              <picker class="form-picker" range="{{sourceDevices}}" range-key="label" value="{{sourceDeviceIndex}}" bindchange="onSourceDeviceChange">
+                <view class="picker-value">
+                  <text class="picker-text">{{sourceDevices[sourceDeviceIndex].label}}</text>
+                  <text class="picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+            <view class="form-group" wx:if="{{sourceChannels.length > 0}}">
+              <text class="form-group-label">源通道</text>
+              <picker class="form-picker" range="{{sourceChannels}}" range-key="label" value="{{sourceChannelIndex}}" bindchange="onSourceChannelChange">
+                <view class="picker-value">
+                  <text class="picker-text">{{sourceChannels[sourceChannelIndex].label}}</text>
+                  <text class="picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+            <view wx:if="{{sourceChannels.length === 0}}" class="no-data-hint">
+              <text class="hint-icon">⚠️</text>
+              <text class="hint-text">该设备无可监控通道</text>
+            </view>
+
+            <view class="condition-row" wx:if="{{sourceChannels.length > 0}}">
+              <view class="form-group form-group-half">
+                <text class="form-group-label">当源变为</text>
+                <view class="chip-group">
+                  <view class="chip-btn {{sourceState === 'on' ? 'active' : ''}}" catchtap="onSelectSourceState" data-state="on"><text>开</text></view>
+                  <view class="chip-btn {{sourceState === 'off' ? 'active' : ''}}" catchtap="onSelectSourceState" data-state="off"><text>关</text></view>
+                </view>
+              </view>
+              <view class="form-group form-group-half">
+                <text class="form-group-label">模式</text>
+                <view class="chip-group">
+                  <view class="chip-btn {{mode === 'normal' ? 'active' : ''}}" catchtap="onSelectMode" data-mode="normal"><text>普通</text></view>
+                  <view class="chip-btn {{mode === 'interlock' ? 'active' : ''}}" catchtap="onSelectMode" data-mode="interlock"><text>互锁</text></view>
+                </view>
+              </view>
+            </view>
+            <view wx:if="{{mode === 'interlock'}}" class="inline-note">
+              <text class="inline-note-text">互锁模式：源开→目标关，源关→目标开（自动取相反态）</text>
+            </view>
+          </block>
+
+          <!-- ========== 事件配置 ========== -->
+          <block wx:if="{{triggerType === 'event'}}">
+            <view class="form-group">
+              <text class="form-group-label">关注设备（上下线触发）</text>
+              <picker class="form-picker" range="{{sourceDevices}}" range-key="label" value="{{sourceDeviceIndex}}" bindchange="onSourceDeviceChange">
+                <view class="picker-value">
+                  <text class="picker-text">{{sourceDevices[sourceDeviceIndex].label}}</text>
+                  <text class="picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+            <view class="form-group">
+              <text class="form-group-label">触发事件</text>
+              <view class="chip-group">
+                <view class="chip-btn {{eventType === 'online' ? 'active' : ''}}" catchtap="onSelectEventType" data-type="online"><text>设备上线</text></view>
+                <view class="chip-btn {{eventType === 'offline' ? 'active' : ''}}" catchtap="onSelectEventType" data-type="offline"><text>设备离线</text></view>
+              </view>
+            </view>
+          </block>
+        </view>
+
+        <!-- THEN部分（绿色背景卡片） -->
+        <view class="then-section">
+          <text class="section-label then-section-label">下发并执行动作 (THEN)</text>
+
+          <block wx:if="{{relayDevices.length === 0}}">
+            <view class="no-data-hint">
+              <text class="hint-icon">⚠️</text>
+              <text class="hint-text">当前没有可控制的在线继电器。请先在"设备"页添加</text>
+            </view>
+          </block>
+
+          <block wx:else>
+            <view class="form-group">
+              <text class="form-group-label">目标控制继电器</text>
+              <picker class="form-picker" range="{{relayDevices}}" range-key="label" value="{{actionDeviceIndex}}" bindchange="onActionDeviceChange">
+                <view class="picker-value">
+                  <text class="picker-text">{{relayDevices[actionDeviceIndex].label}}</text>
+                  <text class="picker-arrow">▾</text>
+                </view>
+              </picker>
+            </view>
+
+            <view class="action-row">
+              <view class="form-group form-group-half">
+                <text class="form-group-label">目标输出通道</text>
+                <picker class="form-picker" range="{{actionChannels}}" range-key="label" value="{{actionChannelIndex}}" bindchange="onActionChannelChange">
+                  <view class="picker-value">
+                    <text class="picker-text">{{actionChannels[actionChannelIndex].label}}</text>
+                    <text class="picker-arrow">▾</text>
+                  </view>
+                </picker>
+              </view>
+              <view class="form-group form-group-half" wx:if="{{actionValueVisible}}">
+                <text class="form-group-label">输出继电器状态</text>
+                <view class="action-toggle-group">
+                  <view class="action-toggle-btn {{actionValue ? 'on' : ''}}" catchtap="onSelectActionValue" data-val="true">
+                    <text>吸合 (ON)</text>
+                  </view>
+                  <view class="action-toggle-btn {{!actionValue ? 'off' : ''}}" catchtap="onSelectActionValue" data-val="false">
+                    <text>释放 (OFF)</text>
+                  </view>
+                </view>
+              </view>
+            </view>
+
+            <view wx:if="{{triggerType === 'time' && timeMode === 'pair'}}" class="inline-note">
+              <text class="inline-note-text">组合模式：开时间吸合(ON)，关时间释放(OFF)</text>
+            </view>
+            <view wx:if="{{triggerType === 'linkage' && mode === 'interlock'}}" class="inline-note">
+              <text class="inline-note-text">互锁模式：目标状态由源自动取反，此处无需选择</text>
+            </view>
+          </block>
+        </view>
+
+      </scroll-view>
+
+      <view class="modal-footer">
+        <view class="cancel-btn" catchtap="onCloseAddModal">
+          <text>取消</text>
+        </view>
+        <view class="save-btn {{relayDevices.length === 0 ? 'disabled' : ''}}" catchtap="onSaveRule">
+          <text class="save-icon">💾</text>
+          <text>{{editingRuleId ? '保存修改' : '保存并生效'}}</text>
+        </view>
+      </view>
+
+    </view>
+  </view>
+
+  <!-- ============ 触发历史弹窗 ============ -->
+  <view class="modal-overlay" wx:if="{{fireLogsModalOpen}}" catchtap="onCloseFireLogs">
+    <view class="fire-logs-modal" catchtap="noop">
+      <view class="fire-logs-header">
+        <text class="fire-logs-title">📋 触发历史 — {{fireLogsRuleName}}</text>
+        <view class="fire-logs-close" catchtap="onCloseFireLogs"><text class="close-text">✕</text></view>
+      </view>
+      <scroll-view class="fire-logs-body" scroll-y>
+        <block wx:if="{{fireLogsLoading}}">
+          <view class="fire-log-loading"><text>加载中...</text></view>
+        </block>
+        <block wx:elif="{{fireLogsList.length === 0}}">
+          <view class="fire-log-empty"><text>暂无触发记录</text><text class="fire-log-empty-hint">规则被引擎自动执行后会在此显示</text></view>
+        </block>
+        <block wx:else>
+          <view class="fire-log-item {{log.success ? '' : 'fire-log-failed'}}" wx:for="{{fireLogsList}}" wx:key="createdAt" wx:for-item="log">
+            <view class="fire-log-top">
+              <text class="fire-log-time">{{log._timeText}}</text>
+              <text class="fire-log-type {{log.triggerType === 'time' ? 'type-time' : log.triggerType === 'linkage' ? 'type-linkage' : log.triggerType === 'temp' ? 'type-temp' : log.triggerType === 'humidity' ? 'type-humidity' : 'type-event'}}">{{log.triggerType === 'time' ? '⏱️定时' : log.triggerType === 'linkage' ? '🔗联动' : log.triggerType === 'temp' ? '🌡️温度' : log.triggerType === 'humidity' ? '💧湿度' : '📡事件'}}</text>
+            </view>
+            <text class="fire-log-reason">{{log.triggerReason || ''}}</text>
+            <view class="fire-log-action">
+              <text class="fire-log-action-text">→ {{log.actionValue || (log.skipped ? '已跳过' : '—')}} 通道{{log.actionChannel || '?'}} {{log.platform === 'juying' ? '(聚英)' : log.platform === 'ebyte' ? '(自建)' : ''}}</text>
+              <text wx:if="{{log.success}}" class="fire-log-success">✅ 成功</text>
+              <text wx:elif="{{log.skipped}}" class="fire-log-warn">⏭ 跳过</text>
+              <text wx:else class="fire-log-error">❌ 失败</text>
+            </view>
+            <text wx:if="{{!log.success && log.error}}" class="fire-log-error-detail">{{log.error}}</text>
+          </view>
+        </block>
+      </scroll-view>
+      <view class="fire-logs-footer">
+        <text class="fire-logs-hint">仅显示最近30条 · 触发日志由云端引擎记录，App关闭也照常记录</text>
       </view>
     </view>
   </view>
 
-  <!-- 信号关联规则列表 -->
-  <view class="content-area" wx:if="{{currentTab === 'signal'}}">
-    <view class="list-header">
-      <view class="list-title">
-        <view class="title-dot"></view>
-        信号关联
-      </view>
-    </view>
-
-    <view class="rule-list">
-      <view
-        class="rule-card {{item.enabled ? '' : 'disabled'}}"
-        wx:for="{{signalRules}}"
-        wx:key="id"
-        bindtap="onRuleDetail"
-        data-id="{{item.id}}"
-      >
-        <view class="rule-left">
-          <view class="rule-icon-box signal">
-            <text class="rule-icon">🔗</text>
-          </view>
-        </view>
-        <view class="rule-info">
-          <view class="rule-name-row">
-            <text class="rule-name">{{item.name}}</text>
-            <switch
-              class="rule-switch"
-              checked="{{item.enabled}}"
-              bindchange="onRuleToggle"
-              data-id="{{item.id}}"
-              catchtap="noop"
-            />
-          </view>
-          <view class="rule-condition">{{item.config.conditionText || '条件触发'}}</view>
-          <view class="rule-tags">
-            <text class="tag tag-purple">{{item.config.logic === 'AND' ? 'AND 逻辑' : 'OR 逻辑'}}</text>
-            <text class="tag tag-green">{{item.config.actions.length}} 个动作</text>
-          </view>
+  <!-- ============ 调试面板（debugTimeRules 返回详情）============ -->
+  <view class="modal-overlay" wx:if="{{debugModalOpen}}" catchtap="onCloseDebugModal">
+    <view class="debug-modal" catchtap="noop">
+      <view class="debug-header">
+        <text class="debug-title">🔍 规则引擎调试</text>
+        <view class="debug-header-right">
+          <view class="debug-copy-btn" catchtap="onCopyDebugResult"><text>📋 复制</text></view>
+          <view class="debug-close" catchtap="onCloseDebugModal"><text>✕</text></view>
         </view>
       </view>
+      <scroll-view class="debug-body" scroll-y>
+        <block wx:if="{{debugLoading}}">
+          <view class="debug-loading"><text>加载中...</text></view>
+        </block>
+        <block wx:elif="{{debugResult.error}}">
+          <view class="debug-error"><text>错误：{{debugResult.error}}</text></view>
+        </block>
+        <block wx:elif="{{debugResult}}">
+          <!-- 引擎存活检测（cron 是否在跑） -->
+          <view class="debug-section">
+            <text class="debug-section-title">🔧 定时引擎状态 (cron 是否存活)</text>
+            <view wx:if="{{debugResult.engine.cronAlive}}" class="debug-engine-alive">
+              <text>✅ cron 正常运行（上次执行于 {{debugResult.engine.secondsAgo}} 秒前）</text>
+            </view>
+            <view wx:else class="debug-engine-dead">
+              <text>❌ cron 未运行！上次执行：{{debugResult.engine.lastRunAt || '从未'}}（{{debugResult.engine.secondsAgo}} 秒前）</text>
+            </view>
+            <view class="debug-row"><text class="debug-key">累计运行次数</text><text class="debug-val">{{debugResult.engine.totalRuns}}</text></view>
+            <view class="debug-row"><text class="debug-key">上次扫描时刻</text><text class="debug-val">{{debugResult.engine.lastCheckedAt}}</text></view>
+            <view class="debug-row"><text class="debug-key">上次触发数</text><text class="debug-val">{{debugResult.engine.lastFired}}</text></view>
+            <view class="debug-row" wx:if="{{debugResult.engine.status}}"><text class="debug-key">状态</text><text class="debug-val">{{debugResult.engine.status}}</text></view>
+          </view>
 
-      <view class="empty-state" wx:if="{{signalRules.length === 0}}">
-        <view class="empty-icon">🔗</view>
-        <view class="empty-title">暂无信号关联</view>
-        <view class="empty-desc">根据传感器数据自动触发动作</view>
-        <view class="empty-btn" bindtap="onAddRule">创建规则</view>
+          <!-- 服务器时间 -->
+          <view class="debug-section">
+            <text class="debug-section-title">⏰ 当前服务器时间</text>
+            <view class="debug-row"><text class="debug-key">Beijing HH:MM</text><text class="debug-val">{{debugResult.serverNow.beijingHhmm}}</text></view>
+            <view class="debug-row"><text class="debug-key">Beijing stamp</text><text class="debug-val">{{debugResult.serverNow.beijingStamp}}</text></view>
+            <view class="debug-row"><text class="debug-key">UTC ISO</text><text class="debug-val">{{debugResult.serverNow.utc}}</text></view>
+            <view class="debug-row"><text class="debug-key">Beijing 星期</text><text class="debug-val">{{debugResult.serverNow.getDayInBeijing}} (0=日 1=一...6=六)</text></view>
+            <view class="debug-row"><text class="debug-key">设备数</text><text class="debug-val">{{debugResult.deviceCount}}</text></view>
+          </view>
+
+          <!-- 每条规则评估 -->
+          <view class="debug-section">
+            <text class="debug-section-title">📋 定时规则评估 ({{debugResult.rules.length}} 条)</text>
+            <view wx:if="{{debugResult.rules.length === 0}}" class="debug-empty">
+              <text>当前用户没有 time 类型规则</text>
+            </view>
+            <view wx:for="{{debugResult.rules}}" wx:key="id" wx:for-item="r" class="debug-rule {{r.eval.willFire ? 'will-fire' : ''}}">
+              <view class="debug-rule-head">
+                <text class="debug-rule-name">{{r.name}}</text>
+                <text wx:if="{{r.enabled}}" class="badge-on">已启用</text>
+                <text wx:else class="badge-off">已暂停</text>
+              </view>
+              <view class="debug-row"><text class="debug-key">triggerValue</text><text class="debug-val">"{{r.triggerValue}}"</text></view>
+              <view class="debug-row" wx:if="{{r.timeMode === 'pair'}}"><text class="debug-key">onTime/offTime</text><text class="debug-val">{{r.onTime}} / {{r.offTime}}</text></view>
+              <view class="debug-row"><text class="debug-key">repeat</text><text class="debug-val">{{r.repeat}}</text></view>
+              <view class="debug-row"><text class="debug-key">lastFired</text><text class="debug-val">{{r.lastFired || '（从未触发）'}}</text></view>
+              <view class="debug-row"><text class="debug-key">lastFired 类型</text><text class="debug-val">{{r.lastFiredType}}</text></view>
+              <view class="debug-row"><text class="debug-key">动作目标</text><text class="debug-val">{{r.eval.actionTarget}}</text></view>
+              <view wx:if="{{r.eval.willFire}}" class="debug-willfire">
+                <text>✅ 本分钟将触发，actionValue={{r.eval.actionValue}}</text>
+              </view>
+              <view wx:elif="{{r.eval.skip}}" class="debug-skip">
+                <text>⏭ {{r.eval.skip}}</text>
+              </view>
+              <!-- 上一分钟模拟诊断（判断"该时间点本该触发但没触发"的原因） -->
+              <view wx:if="{{r.eval.prevMinuteSim}}" class="debug-prevmin {{r.eval.prevMinuteSim.wouldFire ? 'prev-hit' : 'prev-miss'}}">
+                <text class="debug-section-sub">⏪ 上一分钟模拟 (hhmm="{{r.eval.prevMinuteSim.hhmm}}")</text>
+                <view wx:if="{{r.eval.prevMinuteSim.wouldFire}}" class="debug-row">
+                  <text class="debug-key">模拟结果</text><text class="debug-val" style="color:#e74c3c;">⚡ 该时间点本应触发！</text>
+                </view>
+                <view wx:else class="debug-row">
+                  <text class="debug-key">模拟结果</text><text class="debug-val">不会触发（{{r.eval.prevMinuteSim.note}}）</text>
+                </view>
+                <view wx:if="{{r.eval.prevMinuteSim.recentLog}}" class="debug-row">
+                  <text class="debug-key">最近执行日志</text><text class="debug-val">{{r.eval.prevMinuteSim.recentLog.success ? '✅ 成功' : '❌ 失败'}} {{r.eval.prevMinuteSim.recentLog.error || ''}}</text>
+                </view>
+                <view class="debug-row"><text class="debug-key">诊断</text><text class="debug-val">{{r.eval.prevMinuteSim.note}}</text></view>
+              </view>
+            </view>
+          </view>
+          <!-- 最近触发日志 -->
+          <view wx:if="{{debugResult.recentFireLogs.length > 0}}" class="debug-section">
+            <text class="debug-section-title">📝 最近触发日志 ({{debugResult.recentFireLogs.length}} 条)</text>
+            <view wx:for="{{debugResult.recentFireLogs}}" wx:key="createdAt" wx:for-item="log" class="debug-log-entry {{log.success ? 'log-ok' : log.skipped ? 'log-skip' : 'log-fail'}}">
+              <view class="debug-row"><text class="debug-key">{{log.ruleName}}</text><text class="debug-val">{{log.success ? '✅ 成功' : log.skipped ? '⏭ 跳过' : '❌ 失败'}} {{log.triggerReason || ''}}</text></view>
+              <view wx:if="{{log.error}}" class="debug-row"><text class="debug-key">错误</text><text class="debug-val" style="color:#e74c3c;">{{log.error}}</text></view>
+              <view class="debug-row"><text class="debug-key">时间</text><text class="debug-val">{{log.createdAt}}</text></view>
+            </view>
+          </view>
+        </block>
+      </scroll-view>
+      <view class="debug-footer">
+        <text class="debug-hint">诊断说明：triggerValue 必须等于当前 Beijing HH:MM（"07:55"≠"7:55"≠"07:55:00"）</text>
       </view>
     </view>
   </view>
 
-  <!-- 场景模式网格 -->
-  <view class="content-area" wx:if="{{currentTab === 'scene'}}">
-    <view class="list-header">
-      <view class="list-title">
-        <view class="title-dot"></view>
-        场景模式
-      </view>
-    </view>
-
-    <view class="scene-grid">
-      <view
-        class="scene-card"
-        wx:for="{{sceneRules}}"
-        wx:key="id"
-        bindtap="onExecuteScene"
-        data-id="{{item.id}}"
-      >
-        <view class="scene-bg"></view>
-        <view class="scene-inner">
-          <view class="scene-icon-wrap">
-            <text class="scene-icon">{{item.icon || '🎬'}}</text>
-          </view>
-          <view class="scene-name">{{item.name}}</view>
-          <view class="scene-count">{{item.config.actions.length}} 个设备</view>
-          <view class="scene-btn">一键执行</view>
-        </view>
-      </view>
-
-      <view class="scene-card add" bindtap="onAddRule">
-        <view class="scene-add-inner">
-          <view class="add-icon-ring">
-            <text class="add-icon-text">+</text>
-          </view>
-          <view class="scene-add-text">添加场景</view>
-        </view>
-      </view>
-    </view>
-  </view>
-
-  <!-- 底部安全间距 -->
-  <view class="tab-bar-safe"></view>
 </view>

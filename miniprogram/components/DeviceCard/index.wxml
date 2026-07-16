@@ -1,0 +1,28 @@
+<view
+  class="device-card {{isOn ? 'active' : ''}} {{disabled ? 'disabled' : ''}}"
+  style="{{isOn ? '--card-active-color:' + iconColor + ';' : ''}}"
+  data-id="{{id}}"
+  catchtap="onTap"
+>
+  <view class="device-top">
+    <view class="device-icon" style="background-color: {{isOn ? iconColor + '18' : '#f2f3f5'}};">
+      <text class="icon-emoji">{{icon}}</text>
+    </view>
+    <van-switch
+      wx:if="{{showSwitch && !disabled}}"
+      checked="{{isOn}}"
+      active-color="{{iconColor}}"
+      size="22px"
+      data-id="{{id}}"
+      bindchange="onSwitchChange"
+      catchtap="onSwitchTap"
+    />
+  </view>
+
+  <view class="device-bottom">
+    <view class="device-name {{isOn ? 'on' : ''}}">{{name || '未命名通道'}}</view>
+    <view class="device-sub">{{deviceName || '未知设备'}} · 通道 {{num || '1'}}</view>
+  </view>
+
+  <view wx:if="{{badge}}" class="device-badge">{{badge}}</view>
+</view>

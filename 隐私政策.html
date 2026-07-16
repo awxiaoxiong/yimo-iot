@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yimo智控 隐私政策</title>
+  <style>
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; max-width: 800px; margin: 0 auto; padding: 24px; line-height: 1.8; color: #333; }
+    h1 { font-size: 22px; text-align: center; }
+    h2 { font-size: 17px; margin-top: 28px; border-left: 4px solid #6c5ce7; padding-left: 10px; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+    th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; }
+    th { background: #f5f3ff; }
+    .meta { text-align: center; color: #888; font-size: 13px; }
+    .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #eee; color: #888; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>Yimo智控 隐私政策</h1>
+  <p class="meta">生效日期：2026年7月10日　最后更新：2026年7月10日</p>
+
+  <p>欢迎使用「Yimo智控」小程序（以下简称"本小程序"）。本小程序由个人开发者运营，致力于为用户提供智能家居设备的集中管理与远程控制服务。我们深知个人信息的重要性，并会依法保护您的隐私。请您在使用前仔细阅读本政策。</p>
+
+  <h2>一、我们收集的信息</h2>
+  <p>为实现核心功能，本小程序仅在您授权后收集以下必要信息：</p>
+  <table>
+    <tr><th>信息类型</th><th>收集场景</th><th>用途</th></tr>
+    <tr><td>微信 OpenID</td><td>微信一键登录</td><td>识别用户身份，关联您的设备数据</td></tr>
+    <tr><td>微信昵称、头像</td><td>首次登录时获取</td><td>在管理端显示用户资料</td></tr>
+    <tr><td>手机号</td><td>手机号+密码登录</td><td>账号身份识别与登录</td></tr>
+    <tr><td>登录密码</td><td>手机号注册/登录</td><td>账号凭证校验（加密存储，不明文保存）</td></tr>
+  <tr><td>设备控制指令</td><td>您操作开关/调节时</td><td>经本小程序云后端（微信云开发 + 自托管 MQTT 桥接服务，或聚英云开放平台）下发至您绑定的设备</td></tr>
+  <tr><td>设备状态数据</td><td>拉取设备状态时</td><td>在界面展示设备状态、触发自动化规则</td></tr>
+  </table>
+
+  <h2>二、我们如何使用信息</h2>
+  <ul>
+    <li>用于完成微信登录、账号体系的建立与校验；</li>
+    <li>用于向聚英云开放平台发起设备控制与状态查询请求；</li>
+    <li>用于在小程序内展示您的设备与个人信息。</li>
+  </ul>
+  <p>我们<strong>不会</strong>将您的个人信息用于上述用途之外的目的，<strong>不会</strong>向第三方（除聚英云开放平台及微信平台为提供基础服务所必需外）出售或泄露您的个人信息。</p>
+
+  <h2>三、信息的共享与披露</h2>
+  <p>为完成设备控制功能，您的设备控制指令与状态查询请求会经本小程序云后端处理，并下发至您绑定的设备：自托管 Air780E（合宙 4G）设备经自托管 MQTT 桥接服务转发，聚英云设备经「聚英云开放平台」（oauthapi.iot02.com）转发。我们不会向任何第三方传输您的密码等敏感凭证。</p>
+
+  <h2>四、信息的存储与安全</h2>
+  <p>您的登录密码以 SHA-256 + 盐值方式加密存储，不以明文保存。设备数据存放于微信云开发数据库，仅您本人及您授权的管理员可访问。我们会采取合理的技术措施保护您的信息安全。</p>
+
+  <h2>五、您的权利</h2>
+  <ul>
+    <li>您有权随时在小程序内解除微信授权、删除账号及关联设备数据；</li>
+    <li>您对收集的信息享有查询、更正、删除的权利；</li>
+    <li>如需协助，可通过下方联系方式与我们沟通。</li>
+  </ul>
+
+  <h2>六、未成年人保护</h2>
+  <p>本小程序主要面向成年人使用。若您为未成年人，请在监护人陪同下使用。</p>
+
+  <h2>七、政策的更新</h2>
+  <p>我们可能适时修订本政策。重大变更将通过小程序内公告或页面提示通知您。</p>
+
+  <h2>八、联系方式</h2>
+  <p>如对本政策有任何疑问，可通过微信联系开发者（微信号：[请填写您的微信号]）。</p>
+
+  <div class="footer">
+    <p>本隐私政策依据《中华人民共和国个人信息保护法》及相关法律法规制定。</p>
+  </div>
+</body>
+</html>

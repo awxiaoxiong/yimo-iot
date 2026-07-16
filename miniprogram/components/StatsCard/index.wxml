@@ -1,0 +1,23 @@
+<view class="stats-card">
+  <view class="stats-row">
+    <view class="stat-item">
+      <view class="stat-num">{{total}}</view>
+      <view class="stat-label">全部设备</view>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-item">
+      <view class="stat-num stat-online">{{online}}</view>
+      <view class="stat-label">在线</view>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-item">
+      <view class="stat-num">{{channels}}</view>
+      <view class="stat-label">通道</view>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-item">
+      <view class="stat-num stat-active">{{active}}</view>
+      <view class="stat-label">开启中</view>
+    </view>
+  </view>
+</view>

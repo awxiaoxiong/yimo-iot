@@ -1,0 +1,82 @@
+.env-card {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.env-icon {
+  font-size: 36rpx;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.env-icon.temp {
+  background: #fff7e6;
+}
+
+.env-icon.humidity {
+  background: #e8f4fd;
+}
+
+.env-icon.power {
+  background: #f6ffed;
+}
+
+.env-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.env-value {
+  font-size: 48rpx;
+  font-weight: 300;
+  color: #323233;
+  line-height: 1;
+}
+
+.env-unit {
+  font-size: 24rpx;
+  font-weight: 400;
+  color: #969799;
+  margin-left: 4rpx;
+}
+
+.env-label {
+  font-size: 24rpx;
+  color: #969799;
+}
+
+.env-bar {
+  width: 100%;
+  height: 8rpx;
+  background: #f2f3f5;
+  border-radius: 4rpx;
+  overflow: hidden;
+}
+
+.env-bar-fill {
+  height: 100%;
+  border-radius: 4rpx;
+  transition: width 1s ease;
+}
+
+.env-bar-fill.temp {
+  background: #ff976a;
+}
+
+.env-bar-fill.humidity {
+  background: #1989fa;
+}
+
+.env-bar-fill.power {
+  background: #07c160;
+}

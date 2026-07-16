@@ -1,0 +1,9 @@
+<view class="section-header">
+  <view class="section-title">
+    <view class="section-bar"></view>
+    <text>{{title}}</text>
+  </view>
+  <view class="section-actions">
+    <slot name="actions"></slot>
+  </view>
+</view>

@@ -17,42 +17,15 @@
       <text class="welcome-desc">轻松掌控您的智能家居设备</text>
     </view>
 
-    <view class="feature-list">
-      <view class="feature-card">
-        <view class="feature-icon-wrap" style="background: linear-gradient(135deg, #f59e0b, #f97316);">
-          <text class="feature-icon">💡</text>
-        </view>
-        <view class="feature-info">
-          <text class="feature-title">智能设备控制</text>
-          <text class="feature-desc">一键开关，实时状态反馈</text>
-        </view>
-      </view>
+    <van-cell-group inset style="margin-top: 40rpx;">
+      <van-cell title="智能设备控制" label="一键开关，实时状态反馈" icon="bulb-o" />
+      <van-cell title="自动化规则" label="定时、信号联动，智能生活" icon="setting-o" />
+      <van-cell title="云端同步" label="数据云端备份，换手机不丢失" icon="cloud-o" />
+    </van-cell-group>
 
-      <view class="feature-card">
-        <view class="feature-icon-wrap" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">
-          <text class="feature-icon">⚙️</text>
-        </view>
-        <view class="feature-info">
-          <text class="feature-title">自动化规则</text>
-          <text class="feature-desc">定时、信号联动，智能生活</text>
-        </view>
-      </view>
-
-      <view class="feature-card">
-        <view class="feature-icon-wrap" style="background: linear-gradient(135deg, #06b6d4, #0891b2);">
-          <text class="feature-icon">☁️</text>
-        </view>
-        <view class="feature-info">
-          <text class="feature-title">云端同步</text>
-          <text class="feature-desc">数据云端备份，换手机不丢失</text>
-        </view>
-      </view>
+    <view style="padding: 0 60rpx; margin-top: 60rpx;">
+      <van-button type="primary" block round bind:click="onNextStep">开始使用</van-button>
     </view>
-
-    <button class="primary-btn" bindtap="onNextStep">
-      <text class="btn-text">开始使用</text>
-      <text class="btn-arrow">→</text>
-    </button>
   </view>
 
   <view class="step-content" wx:if="{{step === 2}}">
@@ -64,28 +37,16 @@
       <text class="sync-title">云端同步</text>
       <text class="sync-desc">您的设备配置将自动同步到云端</text>
 
-      <view class="sync-card">
-        <view class="sync-item">
-          <view class="sync-check">✓</view>
-          <text class="sync-text">设备列表云端备份</text>
-        </view>
-        <view class="sync-divider"></view>
-        <view class="sync-item">
-          <view class="sync-check">✓</view>
-          <text class="sync-text">规则配置云端保存</text>
-        </view>
-        <view class="sync-divider"></view>
-        <view class="sync-item">
-          <view class="sync-check">✓</view>
-          <text class="sync-text">更换手机数据无缝恢复</text>
-        </view>
-      </view>
+      <van-cell-group inset style="margin-top: 32rpx;">
+        <van-cell title="设备列表云端备份" icon="passed" />
+        <van-cell title="规则配置云端保存" icon="passed" />
+        <van-cell title="更换手机数据无缝恢复" icon="passed" />
+      </van-cell-group>
     </view>
 
-    <button class="primary-btn" bindtap="onNextStep">
-      <text class="btn-text">继续</text>
-      <text class="btn-arrow">→</text>
-    </button>
+    <view style="padding: 0 60rpx; margin-top: 60rpx;">
+      <van-button type="primary" block round bind:click="onNextStep">继续</van-button>
+    </view>
   </view>
 
   <view class="step-content" wx:if="{{step === 3}}">
@@ -97,49 +58,19 @@
       <text class="complete-title">准备就绪</text>
       <text class="complete-subtitle">开启您的智能生活</text>
 
-      <view class="tips-card">
-        <text class="tips-title">接下来您可以：</text>
-        <view class="tip-item">
-          <view class="tip-icon-wrap" style="background: linear-gradient(135deg, #3b82f6, #6366f1);">
-            <text class="tip-icon">📱</text>
-          </view>
-          <text class="tip-text">在"设备"页面添加您的设备</text>
-        </view>
-        <view class="tip-item">
-          <view class="tip-icon-wrap" style="background: linear-gradient(135deg, #f59e0b, #eab308);">
-            <text class="tip-icon">⚡</text>
-          </view>
-          <text class="tip-text">在"规则"页面创建自动化</text>
-        </view>
-        <view class="tip-item">
-          <view class="tip-icon-wrap" style="background: linear-gradient(135deg, #ec4899, #f43f5e);">
-            <text class="tip-icon">🎨</text>
-          </view>
-          <text class="tip-text">在"设置"页面个性化定制</text>
-        </view>
-      </view>
+      <van-cell-group inset style="margin-top: 32rpx;">
+        <van-cell title='在"设备"页面添加您的设备' icon="phone-o" />
+      <van-cell title='在"规则"页面创建自动化' icon="flash-o" />
+      <van-cell title='在"设置"页面个性化定制' icon="brush-o" />
+      </van-cell-group>
     </view>
 
-    <button class="primary-btn success" bindtap="onFinish">
-      <text class="btn-text">进入首页</text>
-      <text class="btn-arrow">🚀</text>
-    </button>
+    <view style="padding: 0 60rpx; margin-top: 60rpx;">
+      <van-button type="primary" block round bind:click="onFinish">进入首页</van-button>
+    </view>
   </view>
 
-  <view class="progress-bar">
-    <view class="progress-step {{step >= 1 ? 'active' : ''}}">
-      <text wx:if="{{step < 1}}">1</text>
-      <text wx:else>✓</text>
-    </view>
-    <view class="progress-line {{step >= 2 ? 'active' : ''}}"></view>
-    <view class="progress-step {{step >= 2 ? 'active' : ''}}">
-      <text wx:if="{{step < 2}}">2</text>
-      <text wx:else>✓</text>
-    </view>
-    <view class="progress-line {{step >= 3 ? 'active' : ''}}"></view>
-    <view class="progress-step {{step >= 3 ? 'active' : ''}}">
-      <text wx:if="{{step < 3}}">3</text>
-      <text wx:else>✓</text>
-    </view>
+  <view style="padding: 0 60rpx;">
+    <van-steps steps="{{ steps }}" active="{{ step - 1 }}" />
   </view>
 </view>

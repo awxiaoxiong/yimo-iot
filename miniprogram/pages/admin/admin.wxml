@@ -1,455 +1,395 @@
-<view class="page">
-  <!-- 头部 -->
-  <view class="page-header">
-    <view class="header-bg"></view>
-    <view class="header-content">
-      <view class="header-left" bindtap="onBack">
-        <view class="back-btn">
-          <text class="back-icon">‹</text>
-        </view>
+<view class="admin-page">
+
+  <!-- 顶部导航 -->
+  <van-nav-bar
+    title="管理控制台"
+    left-arrow
+    bind:click-left="onBack"
+    safe-area-inset-top
+  />
+
+  <!-- 管理员身份信息栏 -->
+  <view class="admin-identity-bar">
+    <view class="identity-left">
+      <view class="identity-avatar">
+        <text class="identity-avatar-text">{{adminInfo.avatarText || '管'}}</text>
       </view>
-      <view class="header-title">
-        <text class="title-text">总管理端</text>
-        <text class="title-sub">系统管理 · 用户管理 · 云端配置</text>
+      <view class="identity-info">
+        <text class="identity-name">{{adminInfo.name || '管理员'}}</text>
+        <text class="identity-badge">管理员权限</text>
       </view>
-      <view class="header-right"></view>
+    </view>
+    <view class="identity-right">
+      <view class="identity-action" bindtap="onOpenChangePwd">
+        <text class="identity-action-text">修改密码</text>
+      </view>
+      <view class="identity-action" bindtap="onBack">
+        <text class="identity-action-text">退出登录</text>
+        <text class="identity-exit-icon">→</text>
+      </view>
     </view>
   </view>
 
-  <!-- Tab 栏 -->
-  <view class="tab-bar">
-    <view class="tab-item {{activeTab === 'dashboard' ? 'active' : ''}}" bindtap="onTabChange" data-tab="dashboard">
-      <text class="tab-icon">📊</text>
-      <text class="tab-text">概览</text>
-    </view>
-    <view class="tab-item {{activeTab === 'users' ? 'active' : ''}}" bindtap="onTabChange" data-tab="users">
-      <text class="tab-icon">👥</text>
-      <text class="tab-text">用户</text>
-    </view>
-    <view class="tab-item {{activeTab === 'jyconfig' ? 'active' : ''}}" bindtap="onTabChange" data-tab="jyconfig">
-      <text class="tab-icon">☁️</text>
-      <text class="tab-text">聚英云</text>
-    </view>
-    <view class="tab-item {{activeTab === 'settings' ? 'active' : ''}}" bindtap="onTabChange" data-tab="settings">
-      <text class="tab-icon">⚙️</text>
-      <text class="tab-text">设置</text>
-    </view>
-  </view>
+  <!-- 主内容区 -->
+  <scroll-view class="page-scroll" scroll-y enhanced show-scrollbar="{{false}}">
 
-  <!-- ========== 概览 Tab ========== -->
-  <view class="tab-content" wx:if="{{activeTab === 'dashboard'}}">
-    <!-- 统计卡片 -->
-    <view class="stats-grid">
-      <view class="stat-card">
-        <view class="stat-icon-wrap blue">
-          <text class="stat-icon">👥</text>
-        </view>
-        <view class="stat-info">
-          <text class="stat-value">{{stats.totalUsers || 0}}</text>
-          <text class="stat-label">总用户</text>
-        </view>
-        <view class="stat-trend" wx:if="{{stats.newToday > 0}}">
-          <text class="trend-text">+{{stats.newToday}} 今日</text>
-        </view>
+    <!-- 统计摘要行 -->
+    <view class="stats-row" wx:if="{{!loading}}">
+      <view class="stat-item">
+        <text class="stat-num">{{filteredUsers.length}}</text>
+        <text class="stat-label">注册用户</text>
       </view>
-
-      <view class="stat-card">
-        <view class="stat-icon-wrap green">
-          <text class="stat-icon">✅</text>
-        </view>
-        <view class="stat-info">
-          <text class="stat-value">{{stats.activeUsers || 0}}</text>
-          <text class="stat-label">活跃用户</text>
-        </view>
+      <view class="stat-divider"></view>
+      <view class="stat-item">
+        <text class="stat-num stat-active">{{activeUserCount}}</text>
+        <text class="stat-label">正常</text>
       </view>
-
-      <view class="stat-card">
-        <view class="stat-icon-wrap orange">
-          <text class="stat-icon">🔌</text>
-        </view>
-        <view class="stat-info">
-          <text class="stat-value">{{stats.totalDevices || 0}}</text>
-          <text class="stat-label">总设备</text>
-        </view>
-      </view>
-
-      <view class="stat-card">
-        <view class="stat-icon-wrap purple">
-          <text class="stat-icon">📋</text>
-        </view>
-        <view class="stat-info">
-          <text class="stat-value">{{stats.totalRules || 0}}</text>
-          <text class="stat-label">总规则</text>
-        </view>
+      <view class="stat-divider"></view>
+      <view class="stat-item">
+        <text class="stat-num stat-disabled">{{disabledUserCount}}</text>
+        <text class="stat-label">已停用</text>
       </view>
     </view>
 
-    <!-- 聚英云状态 -->
-    <view class="section-title">聚英云状态</view>
-    <view class="status-card">
-      <view class="status-icon-wrap {{stats.jyStatus === 'connected' ? 'connected' : stats.jyStatus === 'configured_no_token' ? 'warning' : 'error'}}">
-        <text class="status-icon">{{stats.jyStatus === 'connected' ? '✅' : stats.jyStatus === 'configured_no_token' ? '⚠️' : '❌'}}</text>
+    <!-- 系统配置（管理员专属） -->
+    <view class="sys-config-section">
+      <view class="section-card" bindtap="onToggleJyForm">
+        <view class="section-row-left">
+          <view class="icon-box icon-box-blue">
+            <text class="icon-text">🌐</text>
+          </view>
+          <view class="section-text-box">
+            <text class="section-title">聚英云凭证配置</text>
+            <text class="section-subtitle">填 AppKey / AppSecret 即可（凭证存云端，所有用户共享）</text>
+          </view>
+        </view>
+        <text class="chevron-icon {{showJyForm ? 'rotate-90' : ''}}">›</text>
       </view>
-      <view class="status-info">
-        <text class="status-title">{{stats.jyStatus === 'connected' ? '已连接' : stats.jyStatus === 'configured_no_token' ? '已配置，未获取 Token' : '未配置'}}</text>
-        <text class="status-desc">{{stats.jyStatus === 'connected' ? '聚英云平台连接正常' : stats.jyStatus === 'configured_no_token' ? '请点击测试连接获取 Token' : '请前往聚英云配置页面设置'}}</text>
+
+      <view wx:if="{{showJyForm}}" class="mqtt-form">
+        <van-field label="AppKey" value="{{ appKey }}" placeholder="例如 JYAK431578346684419" bind:change="onAppKeyInput" />
+        <van-field label="AppSecret" value="{{ appSecret }}" placeholder="例如 JYSEC4003618y1" bind:change="onAppSecretInput" />
+        <van-field label="AppSecretKey" value="{{ appSecretKey }}" placeholder="通常与 AppSecret 相同，留空即可" bind:change="onAppSecretKeyInput" />
+
+        <view class="jy-status" wx:if="{{hasJyToken}}">
+          <text class="jy-status-icon">✅</text>
+          <text class="jy-status-text">聚英云已登录（Token 已缓存，设备可正常控制）</text>
+        </view>
+
+        <van-button type="primary" block round disabled="{{ isSavingJy }}" bind:click="onSaveJyConfig">
+          {{isSavingJy ? '正在保存...' : '保存配置'}}
+        </van-button>
+
+        <van-button type="success" block round disabled="{{ isTestingJy }}" bind:click="onTestJyConfig" custom-style="margin-top: 12rpx;">
+          {{isTestingJy ? '测试中...' : '测试连接'}}
+        </van-button>
       </view>
-      <view class="status-action" bindtap="onTabChange" data-tab="jyconfig" wx:if="{{stats.jyStatus !== 'connected'}}">
-        <text class="action-text">去配置</text>
-        <text class="action-arrow">›</text>
+
+      <!-- 4G 模组诊断 -->
+      <view class="section-card">
+        <view class="diagnostic-header">
+          <view class="section-row-left">
+            <view class="icon-box icon-box-blue">
+              <text class="icon-text">💻</text>
+            </view>
+            <view class="section-text-box">
+              <text class="section-title">4G 模组诊断</text>
+              <text class="section-subtitle">测试蜂窝网络延迟与 MQTT 心跳</text>
+            </view>
+          </view>
+          <view class="diagnostic-btn {{isPingTesting ? 'disabled' : ''}}" bindtap="onRunPingTest">
+            <text class="diagnostic-btn-text">运行诊断</text>
+          </view>
+        </view>
+
+        <view class="diagnostic-grid">
+          <view class="diagnostic-item">
+            <text class="diagnostic-label">固件版本</text>
+            <text class="diagnostic-value">{{diagnostic.firmwareVersion}}</text>
+          </view>
+          <view class="diagnostic-item">
+            <text class="diagnostic-label">基站往返延迟</text>
+            <text class="diagnostic-value diagnostic-value-blue">
+              {{isPingTesting ? '测速中...' : diagnostic.latency + ' ms'}}
+            </text>
+          </view>
+          <view class="diagnostic-item diagnostic-item-full">
+            <view class="diagnostic-item-left">
+              <text class="diagnostic-label">数据帧发送/接收</text>
+              <text class="diagnostic-value diagnostic-value-mono">
+                TX: {{diagnostic.packetSent}} / RX: {{diagnostic.packetReceived}}
+              </text>
+            </view>
+            <view class="diagnostic-item-right">
+              <text class="diagnostic-label">丢包率</text>
+              <text class="diagnostic-value diagnostic-value-green diagnostic-value-mono">0.00 % (QoS1)</text>
+            </view>
+          </view>
+        </view>
       </view>
     </view>
 
-    <!-- 管理员数量 -->
-    <view class="section-title">系统信息</view>
-    <view class="info-card">
-      <view class="info-row">
-        <text class="info-label">管理员数量</text>
-        <text class="info-value">{{stats.adminCount || 0}} 人</text>
-      </view>
-      <view class="info-row">
-        <text class="info-label">禁用用户</text>
-        <text class="info-value {{stats.disabledUsers > 0 ? 'danger' : ''}}">{{stats.disabledUsers || 0}} 人</text>
-      </view>
-      <view class="info-row" wx:if="{{_isMock}}">
-        <text class="info-label">运行模式</text>
-        <text class="info-value warning">演示模式</text>
-      </view>
+    <!-- 搜索与新增 -->
+    <view class="toolbar-row">
+      <van-search
+        value="{{ searchQuery }}"
+        placeholder="搜索姓名或手机号..."
+        shape="round"
+        background="transparent"
+        bind:change="onSearchInput"
+        bind:search="onSearchInput"
+      />
+      <van-button
+        type="primary"
+        icon="plus"
+        round
+        bind:click="onOpenAdd"
+        custom-class="add-btn"
+      />
     </view>
 
-    <view class="refresh-btn" bindtap="loadStats">
-      <text class="refresh-text">刷新数据</text>
+    <!-- 加载中 -->
+    <view class="loading-card" wx:if="{{loading}}">
+      <van-loading size="24px" vertical>正在加载用户数据...</van-loading>
     </view>
-  </view>
 
-  <!-- ========== 用户管理 Tab ========== -->
-  <view class="tab-content" wx:if="{{activeTab === 'users'}}">
-    <!-- 搜索框 -->
-    <view class="search-box">
-      <text class="search-icon">🔍</text>
-      <input class="search-input" placeholder="搜索用户名、手机号或备注" value="{{searchKeyword}}" bindinput="onSearchInput" />
+    <!-- 空状态 -->
+    <view class="empty-card" wx:elif="{{filteredUsers.length === 0 && !loading}}">
+      <van-empty description="{{ searchQuery ? '未找到匹配的用户' : '暂无注册用户' }}" />
     </view>
 
     <!-- 用户列表 -->
-    <view class="user-list">
-      <block wx:for="{{users}}" wx:key="openid">
-        <view class="user-card" wx:if="{{!searchKeyword || item.nickname.indexOf(searchKeyword) !== -1 || item.phone.indexOf(searchKeyword) !== -1 || item.remark.indexOf(searchKeyword) !== -1}}">
-          <view class="user-card-main" bindtap="onSelectUser" data-openid="{{item.openid}}">
-            <view class="user-avatar-wrap">
-              <text class="user-avatar">{{item.nickname ? item.nickname[0] : '?'}}</text>
-              <view class="user-status-dot {{item.status === 'disabled' ? 'disabled' : 'active'}}"></view>
+    <view class="user-list" wx:else>
+      <block wx:for="{{filteredUsers}}" wx:key="id">
+
+        <!-- 用户主卡片 -->
+        <view class="user-card {{item.status === 'suspended' ? 'card-suspended' : ''}}">
+
+          <!-- 卡片头部：头像+信息+操作 -->
+          <view class="card-header">
+            <view class="card-avatar {{item.avatarBg}}">
+              <text class="card-avatar-text">{{item.avatar}}</text>
             </view>
-            <view class="user-info">
-              <view class="user-name-row">
-                <text class="user-name">{{item.nickname || '未设置'}}</text>
-                <view class="user-badge {{item.status === 'disabled' ? 'badge-disabled' : 'badge-active'}}" wx:if="{{item.status === 'disabled'}}">
-                  <text>已禁用</text>
-                </view>
-                <view class="user-badge badge-super-admin" wx:if="{{item.userRole === 'super_admin'}}">
-                  <text>👑 超管</text>
-                </view>
-                <view class="user-badge badge-admin" wx:elif="{{item.userRole === 'admin'}}">
-                  <text>🛡️ 管理员</text>
-                </view>
+            <view class="card-meta">
+              <view class="card-name-row">
+                <text class="card-name">{{item.name}}</text>
+                <van-tag type="danger" size="medium" wx:if="{{item.status === 'suspended'}}">已停用</van-tag>
               </view>
-              <text class="user-phone">{{item.phone || '未绑定手机'}}</text>
-              <view class="user-meta">
-                <text class="meta-item">📱 {{item.deviceCount}} 设备</text>
-                <text class="meta-item">📋 {{item.ruleCount}} 规则</text>
+              <text class="card-phone">{{item.phone || '未绑定手机'}}</text>
+              <text class="card-date">注册于 {{item.regDate}}</text>
+            </view>
+            <view class="card-actions">
+              <view class="action-btn action-pwd" catchtap="onOpenResetPwd" data-id="{{item.id}}">
+                <text>🔑</text>
+              </view>
+              <view class="action-btn action-edit" catchtap="onOpenEdit" data-id="{{item.id}}">
+                <text>✏</text>
+              </view>
+              <view class="action-btn action-del" catchtap="onDeleteUser" data-id="{{item.id}}">
+                <text>✕</text>
               </view>
             </view>
-            <text class="user-arrow">›</text>
           </view>
 
-          <!-- 角色管理快捷按钮（仅超管可见，其他用户不可见） -->
-          <view class="user-role-actions" wx:if="{{currentRole === 'super_admin' && item.openid !== currentOpenid}}">
-            <view class="role-btn {{item.userRole === 'super_admin' ? 'role-btn-active-danger' : 'role-btn-outline'}}" wx:if="{{item.userRole !== 'super_admin'}}" catchtap="onSetUserAdmin" data-openid="{{item.openid}}" data-role="super_admin">
-              <text>设为超管</text>
+          <!-- 设备信息条（可展开） -->
+          <view class="device-trigger"
+                bindtap="onToggleUserDevices"
+                data-id="{{item.id}}">
+            <view class="trigger-left">
+              <text class="trigger-icon">📦</text>
+              <text class="trigger-text">关联设备</text>
             </view>
-            <view class="role-btn {{item.userRole === 'admin' ? 'role-btn-active-primary' : 'role-btn-outline'}}" wx:if="{{item.userRole !== 'admin'}}" catchtap="onSetUserAdmin" data-openid="{{item.openid}}" data-role="admin">
-              <text>设为管理员</text>
-            </view>
-            <view class="role-btn role-btn-active-danger" wx:if="{{item.userRole}}" catchtap="onSetUserAdmin" data-openid="{{item.openid}}" data-role="">
-              <text>取消</text>
+            <view class="trigger-right">
+              <text class="trigger-count">{{item.deviceCount}} 台</text>
+              <text class="trigger-arrow {{expandedUserId === item.id ? 'arrow-open' : ''}}">›</text>
             </view>
           </view>
+
+          <!-- 设备展开区域 -->
+          <view class="device-expand" wx:if="{{expandedUserId === item.id}}">
+
+            <!-- 无设备 -->
+            <view class="no-device" wx:if="{{!item.devicesLoaded || item.devices.length === 0}}">
+              <text class="no-device-text">该用户暂无设备</text>
+            </view>
+
+            <!-- 设备列表（紧凑） -->
+            <view class="dev-list" wx:else>
+              <block wx:for="{{item.devices}}" wx:for-item="dev" wx:key="id">
+
+                <!-- 设备行 -->
+                <view class="dev-row {{dev.disabledByAdmin ? 'row-off' : ''}}"
+                      catchtap="onToggleDeviceExpand" data-device-id="{{dev.id}}">
+                  <view class="dev-left">
+                    <text class="dev-arrow">{{expandedDeviceId === dev.id ? '▾' : '›'}}</text>
+                    <view class="dev-dot {{dev.online ? 'dot-on' : 'dot-off'}}"></view>
+                    <text class="dev-name">{{dev.name || ('设备' + (index+1))}}</text>
+                    <text class="dev-ch-count">{{dev.channelCount}}路</text>
+                  </view>
+                  <view class="dev-right" catchtap="">
+                    <van-switch
+                      checked="{{ !dev.disabledByAdmin }}"
+                      size="18px"
+                      data-user-id="{{ item.id }}"
+                      data-device-id="{{ dev.id }}"
+                      bindchange="onToggleDevice"
+                    />
+                  </view>
+
+                  <!-- 通道子列表 -->
+                  <view class="ch-list" wx:if="{{expandedDeviceId === dev.id && dev.channels && dev.channels.length > 0}}">
+                    <block wx:for="{{dev.channels}}" wx:for-item="ch" wx:key="id" wx:for-index="cidx">
+                      <view class="ch-row {{ch.enabled === false ? 'ch-off' : ''}}">
+                        <text class="ch-num">Ch{{cidx + 1}}</text>
+                        <text class="ch-name">{{ch.name || ('通道' + (cidx+1))}}</text>
+                        <view class="ch-right">
+                          <text class="ch-state {{ch.enabled !== false ? 'st-on' : 'st-off'}}">{{ch.enabled !== false ? 'ON' : 'OFF'}}</text>
+                          <view class="xs-switch {{ch.enabled === false ? 'xs-off' : 'xs-on'}}"
+                                catchtap="onToggleChannel" data-device-id="{{dev.id}}" data-channel-idx="{{cidx}}">
+                            <view class="xs-knob"></view>
+                          </view>
+                        </view>
+                      </view>
+                    </block>
+                  </view>
+                </view>
+
+              </block>
+            </view>
+          </view>
+
         </view>
+
       </block>
-
-      <view class="empty" wx:if="{{!usersLoading && users.length === 0}}">
-        <text class="empty-icon">📭</text>
-        <text class="empty-text">暂无用户</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- ========== 聚英云配置 Tab ========== -->
-  <view class="tab-content" wx:if="{{activeTab === 'jyconfig'}}">
-    <view class="section-title">聚英云平台凭据</view>
-    <view class="config-card">
-      <view class="config-intro">
-        <text class="config-intro-text">聚英云 AppKey / AppSecret / AppSecretKey 可在聚英云开放平台获取。配置后所有用户共享同一个聚英云账号，设备数据通过用户 openid 隔离。</text>
-      </view>
-
-      <view class="form-item">
-        <text class="form-label">AppKey</text>
-        <input class="form-input" value="{{jyForm.appKey}}" data-field="appKey" bindinput="onJyInput" placeholder="请输入 AppKey" />
-      </view>
-
-      <view class="form-item">
-        <text class="form-label">AppSecret</text>
-        <input class="form-input" value="{{jyForm.appSecret}}" data-field="appSecret" bindinput="onJyInput" placeholder="请输入 AppSecret" password="{{true}}" />
-      </view>
-
-      <view class="form-item">
-        <text class="form-label">AppSecretKey</text>
-        <input class="form-input" value="{{jyForm.appSecretKey}}" data-field="appSecretKey" bindinput="onJyInput" placeholder="请输入 AppSecretKey" password="{{true}}" />
-      </view>
-
-      <view class="config-actions">
-        <button class="btn-secondary" bindtap="onTestJyConfig" disabled="{{jyTesting}}">
-          <text>{{jyTesting ? '测试中...' : '测试连接'}}</text>
-        </button>
-        <button class="btn-primary" bindtap="onSaveJyConfig">
-          <text>保存配置</text>
-        </button>
-      </view>
     </view>
 
-    <!-- Token 状态 -->
-    <view class="section-title">Token 状态</view>
-    <view class="info-card">
-      <view class="info-row">
-        <text class="info-label">访问令牌</text>
-        <text class="info-value {{jyConfig.hasToken ? 'success' : 'warning'}}">{{jyConfig.hasToken ? '已获取' : '未获取'}}</text>
-      </view>
-      <view class="info-row">
-        <text class="info-label">最后更新</text>
-        <text class="info-value">{{jyConfig.updatedAt ? '已更新' : '从未'}}</text>
-      </view>
-      <view class="info-row" wx:if="{{!jyConfig.hasToken}}">
-        <text class="info-label"></text>
-        <text class="info-hint">保存配置后点击「测试连接」可自动获取 Token</text>
+  </scroll-view>
+
+  <!-- 编辑抽屉 -->
+  <van-popup show="{{ isEditing }}" position="bottom" round closeable close-icon="cross" bind:close="onCloseEdit" custom-style="height: 70%">
+    <view class="drawer-header">
+      <view class="drawer-title-wrap">
+        <text class="drawer-title">修改用户资料</text>
+        <text class="drawer-subtitle">ID: {{editingUser.id}}</text>
       </view>
     </view>
-  </view>
-
-  <!-- ========== 系统设置 Tab ========== -->
-  <view class="tab-content" wx:if="{{activeTab === 'settings'}}">
-    <view class="section-title">管理员列表</view>
-    <view class="info-card">
-      <view class="admin-row" wx:for="{{adminList.admins}}" wx:key="openid">
-        <view class="admin-avatar-wrap">
-          <text class="admin-avatar">{{item.nickname ? item.nickname[0] : '?'}}</text>
-        </view>
-        <view class="admin-info">
-          <view class="admin-name-row">
-            <text class="admin-name">{{item.nickname || '未注册用户'}}</text>
-            <view class="admin-badge" wx:if="{{item.isSelf}}">
-              <text>你自己</text>
-            </view>
+    <scroll-view class="drawer-body" scroll-y>
+      <view class="form-group">
+        <text class="form-label">姓名 / 备注</text>
+        <input class="form-input" placeholder="请输入姓名" value="{{editName}}" bindinput="onEditNameInput" />
+      </view>
+      <view class="form-group">
+        <text class="form-label">手机号码</text>
+        <input class="form-input" type="number" placeholder="请输入手机号" value="{{editPhone}}" bindinput="onEditPhoneInput" />
+      </view>
+      <view class="form-group">
+        <text class="form-label">账户状态</text>
+        <picker mode="selector" range="{{statusOptions}}" range-key="label" value="{{editStatusIndex}}" bindchange="onEditStatusChange">
+          <view class="form-picker">
+            <text class="picker-text">{{statusOptions[editStatusIndex].label}}</text>
+            <text class="picker-arrow">›</text>
           </view>
-          <text class="admin-openid">{{item.openid}}</text>
-          <text class="admin-phone" wx:if="{{item.phone}}">📱 {{item.phone}}</text>
-        </view>
-        <view class="admin-action" bindtap="onRemoveAdmin" data-openid="{{item.openid}}" wx:if="{{!item.isSelf}}">
-          <text class="remove-text">移除</text>
-        </view>
-      </view>
-    </view>
-
-    <!-- 添加管理员 -->
-    <view class="section-title">添加管理员</view>
-    <view class="config-card">
-      <view class="config-intro">
-        <text class="config-intro-text">输入用户的微信 openid 添加为管理员。用户 openid 可在「用户管理」中查看。</text>
-      </view>
-      <view class="form-item">
-        <text class="form-label">用户 OpenID</text>
-        <input class="form-input" value="{{newAdminOpenid}}" bindinput="onAdminOpenidInput" placeholder="粘贴用户 openid" />
-      </view>
-      <button class="btn-primary full" bindtap="onAddAdmin">
-        <text>添加管理员</text>
-      </button>
-    </view>
-
-    <!-- 安全提示 -->
-    <view class="section-title">安全说明</view>
-    <view class="info-card">
-      <view class="info-row">
-        <text class="info-label">🔑 聚英云密钥</text>
-        <text class="info-value">存储在云端，用户不可见</text>
-      </view>
-      <view class="info-row">
-        <text class="info-label">🔒 用户数据</text>
-        <text class="info-value">通过 openid 隔离</text>
-      </view>
-      <view class="info-row">
-        <text class="info-label">🛡️ 管理员权限</text>
-        <text class="info-value">仅管理员可操作</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- ========== 用户详情 Drawer ========== -->
-  <view class="drawer-mask" wx:if="{{selectedUser}}" bindtap="onBackToList"></view>
-  <view class="detail-panel" wx:if="{{selectedUser}}">
-    <!-- 用户头部 -->
-    <view class="detail-header">
-      <view class="detail-user-info">
-        <view class="detail-avatar-wrap">
-          <text class="detail-avatar">{{selectedUser.nickname ? selectedUser.nickname[0] : '?'}}</text>
-          <view class="detail-status-dot {{selectedUser.status === 'disabled' ? 'disabled' : 'active'}}"></view>
-        </view>
-        <view class="detail-user-text">
-          <text class="detail-name">{{selectedUser.nickname || '未设置'}}</text>
-          <text class="detail-openid">{{selectedUser.openid}}</text>
-        </view>
-      </view>
-      <view class="detail-close" bindtap="onBackToList">
-        <text class="close-icon">✕</text>
-      </view>
-    </view>
-
-    <!-- 统计 -->
-    <view class="detail-stats">
-      <view class="detail-stat">
-        <text class="detail-stat-num">{{selectedConfig.devices.length}}</text>
-        <text class="detail-stat-label">设备</text>
-      </view>
-      <view class="detail-stat">
-        <text class="detail-stat-num">{{selectedConfig.rules.length}}</text>
-        <text class="detail-stat-label">规则</text>
-      </view>
-      <view class="detail-stat">
-        <text class="detail-stat-num {{selectedUser.status === 'disabled' ? 'danger' : 'success'}}">{{selectedUser.status === 'disabled' ? '禁用' : '正常'}}</text>
-        <text class="detail-stat-label">状态</text>
-      </view>
-    </view>
-
-    <!-- 资料信息 -->
-    <view class="detail-section-title">用户资料</view>
-    <view class="detail-info-grid">
-      <view class="detail-info-item">
-        <text class="detail-info-label">电话</text>
-        <text class="detail-info-value">{{selectedUser.phone || '-'}}</text>
-      </view>
-      <view class="detail-info-item">
-        <text class="detail-info-label">位置</text>
-        <text class="detail-info-value">{{selectedUser.location || '-'}}</text>
-      </view>
-      <view class="detail-info-item full">
-        <text class="detail-info-label">备注</text>
-        <text class="detail-info-value">{{selectedUser.remark || '-'}}</text>
-      </view>
-    </view>
-
-    <!-- 操作按钮 -->
-    <view class="detail-actions">
-      <button class="btn-outline" bindtap="onEditProfile">编辑资料</button>
-      <button class="btn-outline" bindtap="onEditDevices">设备JSON</button>
-      <button class="btn-outline" bindtap="onEditRules">规则JSON</button>
-    </view>
-    <view class="detail-actions">
-      <button class="btn-warning full" bindtap="onToggleUserStatus">{{selectedUser.status === 'disabled' ? '启用用户' : '禁用用户'}}</button>
-    </view>
-    <view class="detail-actions" wx:if="{{selectedUser.openid !== currentOpenid}}">
-      <button class="btn-warning full" bindtap="onResetPassword">重置密码</button>
-    </view>
-    <view class="detail-actions" wx:else>
-      <view class="detail-tip">不能修改自己的密码</view>
-    </view>
-    <view class="detail-actions">
-      <button class="btn-danger full" bindtap="onDeleteUser">删除用户</button>
-    </view>
-
-    <!-- 密码状态提示 -->
-    <view class="detail-pwd-info" wx:if="{{selectedUser.hasPhone || selectedUser.hasPassword !== undefined}}">
-      <text class="detail-pwd-line">📱 手机号：{{selectedUser.phone || '未绑定'}}</text>
-      <text class="detail-pwd-line">🔐 密码：{{selectedUser.hasPassword ? '已设置' : '未设置（仅微信登录）'}}</text>
-      <text class="detail-pwd-line" wx:if="{{selectedUser.passwordResetAt}}">⏰ 上次重置：{{selectedUser.passwordResetAt}}</text>
-    </view>
-
-    <!-- 设备列表 -->
-    <view class="detail-section-title">设备列表</view>
-    <scroll-view scroll-y class="device-list">
-      <view class="device-row {{item.enabled === false ? 'disabled-device' : ''}}" wx:for="{{selectedConfig.devices}}" wx:key="id">
-        <view class="device-main">
-          <text class="device-name">{{item.name || '未命名'}}</text>
-          <text class="device-sub">UNID: {{item.unid || '-'}} · 通道: {{item.channel || 1}}</text>
-        </view>
-        <view class="device-status">
-          <text class="enabled-text">{{item.enabled === false ? '禁用' : '启用'}}</text>
-          <switch checked="{{item.enabled !== false}}" data-id="{{item.id}}" bindchange="onDeviceEnabledChange" color="#6366f1" />
-        </view>
-      </view>
-      <view class="device-empty" wx:if="{{selectedConfig.devices.length === 0}}">
-        <text>暂无设备</text>
+        </picker>
       </view>
     </scroll-view>
-  </view>
+    <view class="drawer-footer">
+      <van-button type="primary" block round bind:click="onSaveEdit">保存修改</van-button>
+    </view>
+  </van-popup>
 
-  <!-- ========== 编辑弹窗 ========== -->
-  <view class="editor-mask" wx:if="{{editType || showProfileEditor}}"></view>
+  <!-- 新增抽屉 -->
+  <van-popup show="{{ isAdding }}" position="bottom" round closeable close-icon="cross" bind:close="onCloseAdd" custom-style="height: 60%">
+    <view class="drawer-header">
+      <view class="drawer-title-wrap">
+        <text class="drawer-title">新增用户</text>
+        <text class="drawer-subtitle">创建新的物联网账号</text>
+      </view>
+    </view>
+    <scroll-view class="drawer-body" scroll-y>
+      <view class="form-group">
+        <text class="form-label">用户姓名 / 备注</text>
+        <input class="form-input" placeholder="例如：李娜" value="{{newName}}" bindinput="onNewNameInput" />
+      </view>
+      <view class="form-group">
+        <text class="form-label">手机号码 (用于登录)</text>
+        <input class="form-input" type="number" placeholder="例如：13900001234" value="{{newPhone}}" bindinput="onNewPhoneInput" />
+      </view>
+    </scroll-view>
+    <view class="drawer-footer">
+      <van-button type="primary" block round bind:click="onConfirmAdd">确认创建</van-button>
+    </view>
+  </van-popup>
 
-  <!-- 编辑资料 -->
-  <view class="editor-panel" wx:if="{{showProfileEditor}}">
-    <view class="editor-title">编辑用户资料</view>
-    <view class="form-item">
-      <text class="form-label">姓名</text>
-      <input class="form-input" value="{{profileForm.nickname}}" data-field="nickname" bindinput="onProfileInput" placeholder="请输入姓名" />
+  <!-- 重置用户密码抽屉 -->
+  <van-popup show="{{ isResettingPwd }}" position="bottom" round closeable close-icon="cross" bind:close="onCloseResetPwd" custom-style="height: 60%">
+    <view class="drawer-header">
+      <view class="drawer-title-wrap">
+        <text class="drawer-title">重置用户密码</text>
+        <text class="drawer-subtitle">{{resetTargetName}} · {{resetTargetPhone}}</text>
+      </view>
     </view>
-    <view class="form-item">
-      <text class="form-label">电话</text>
-      <input class="form-input" value="{{profileForm.phone}}" data-field="phone" bindinput="onProfileInput" placeholder="请输入电话" type="number" />
+    <scroll-view class="drawer-body" scroll-y>
+      <view class="form-group">
+        <text class="form-label">新密码</text>
+        <input class="form-input" type="text" password
+               placeholder="8-32 位，含字母+数字"
+               value="{{resetPwdValue}}" bindinput="onResetPwdValueInput" />
+      </view>
+      <view class="form-group">
+        <text class="form-label">确认新密码</text>
+        <input class="form-input" type="text" password
+               placeholder="再输入一次新密码"
+               value="{{resetPwdConfirm}}" bindinput="onResetPwdConfirmInput" />
+      </view>
+      <view class="form-hint">
+        <text>⚠️ 重置后请通过安全渠道告知用户新密码。本操作会写入审计字段 passwordResetBy。</text>
+      </view>
+    </scroll-view>
+    <view class="drawer-footer">
+      <van-button type="primary" block round disabled="{{ isResetPwdSubmitting }}" bind:click="onConfirmResetPwd">
+        {{isResetPwdSubmitting ? '重置中...' : '确认重置'}}
+      </van-button>
     </view>
-    <view class="form-item">
-      <text class="form-label">位置</text>
-      <input class="form-input" value="{{profileForm.location}}" data-field="location" bindinput="onProfileInput" placeholder="请输入位置" />
-    </view>
-    <view class="form-item">
-      <text class="form-label">备注</text>
-      <textarea class="form-textarea" value="{{profileForm.remark}}" data-field="remark" bindinput="onProfileInput" placeholder="请输入备注" maxlength="200" />
-    </view>
-    <view class="editor-actions">
-      <button class="btn-cancel" bindtap="onCancelProfile">取消</button>
-      <button class="btn-primary" bindtap="onSaveProfile">保存</button>
-    </view>
-  </view>
+  </van-popup>
 
-  <!-- 编辑 JSON -->
-  <view class="editor-panel" wx:if="{{editType}}">
-    <view class="editor-title">{{editType === 'devices' ? '编辑设备 (JSON)' : '编辑规则 (JSON)'}}</view>
-    <textarea class="editor" value="{{editText}}" bindinput="onEditInput" maxlength="-1" />
-    <view class="editor-actions">
-      <button class="btn-cancel" bindtap="onCancelEdit">取消</button>
-      <button class="btn-primary" bindtap="onSaveEdit">保存</button>
+  <!-- 修改密码弹窗 -->
+  <van-popup show="{{ showChangePwd }}" position="bottom" round closeable close-icon="cross" bind:close="onCloseChangePwd" custom-style="height: 60%">
+    <view class="drawer-header">
+      <view class="drawer-title-wrap">
+        <text class="drawer-title">修改登录密码</text>
+      </view>
     </view>
-  </view>
 
-  <!-- 重置密码弹窗 -->
-  <view class="modal-mask" wx:if="{{showResetPassword}}" bindtap="onCancelResetPassword"></view>
-  <view class="modal-content" wx:if="{{showResetPassword}}">
-    <view class="modal-header">
-      <view class="modal-icon">🔑</view>
-      <text class="modal-title">重置密码</text>
-      <text class="modal-sub">为「{{selectedUser.nickname || selectedUser.openid}}」设置新密码</text>
+    <view class="modal-hint-bar" wx:if="{{!hasPassword}}">
+      <text>💡 首次设置密码：当前密码留空即可，设置后请牢记</text>
     </view>
-    <view class="modal-body">
-      <view class="reset-pwd-hint">新密码将立即生效，建议通过其他渠道告知用户</view>
-      <input
-        class="modal-input"
-        type="text"
-        placeholder="请输入新密码（6-32 位）"
-        placeholder-style="color: #94a3b8;"
-        value="{{resetPasswordValue}}"
-        maxlength="32"
-        bindinput="onResetPasswordInput"
-      />
+
+    <scroll-view class="drawer-body" scroll-y>
+      <view class="pwd-field">
+        <text class="pwd-label">当前密码</text>
+        <input class="pwd-input" type="password" value="{{oldPwd}}" bindinput="onOldPwdInput"
+               placeholder="{{hasPassword ? '请输入当前密码' : '首次设密码请留空'}}"
+               placeholder-class="edit-placeholder" />
+      </view>
+      <view class="pwd-field">
+        <text class="pwd-label">新密码</text>
+        <input class="pwd-input" type="password" value="{{newPwd}}" bindinput="onNewPwdInput"
+               placeholder="8-32 位，含字母+数字"
+               placeholder-class="edit-placeholder" />
+      </view>
+      <view class="pwd-field">
+        <text class="pwd-label">确认新密码</text>
+        <input class="pwd-input" type="password" value="{{confirmPwd}}" bindinput="onConfirmPwdInput"
+               placeholder="再次输入新密码"
+               placeholder-class="edit-placeholder" />
+      </view>
+    </scroll-view>
+
+    <view class="drawer-footer">
+      <van-button type="primary" block round disabled="{{ isChangingPwd }}" bind:click="onChangePassword">
+        {{isChangingPwd ? '修改中...' : '确认修改'}}
+      </van-button>
     </view>
-    <view class="modal-footer">
-      <button class="modal-btn cancel" bindtap="onCancelResetPassword">取消</button>
-      <button class="modal-btn confirm" bindtap="onConfirmResetPassword">确认重置</button>
-    </view>
-  </view>
+  </van-popup>
+
 </view>

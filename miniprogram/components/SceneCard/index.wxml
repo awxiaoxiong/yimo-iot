@@ -1,0 +1,5 @@
+<view class="scene-card" data-id="{{id}}" catchtap="onTap">
+  <view class="scene-icon">{{icon || '🎬'}}</view>
+  <view class="scene-name">{{name}}</view>
+  <view class="scene-count">{{actionCount}} 个动作</view>
+</view>

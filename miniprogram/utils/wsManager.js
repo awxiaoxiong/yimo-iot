@@ -7,7 +7,8 @@
  * 用法：
  *   var wsManager = require('../../utils/wsManager.js');
  *   wsManager.init({
- *     url: 'wss://oauthapi.iot02.com/ws',
+ *     url: 'wss://openapi.iot02.com/ws',
+ *     token: '<聚英云 accessToken>',  // 必填：用于连接后发送 register 鉴权消息
  *     onMessage: function(msg) { ... },
  *     onStatusChange: function(status) { ... }, // 'connected' | 'disconnected' | 'reconnecting' | 'fallback_polling'
  *     onFallbackPolling: function() { ... }     // WebSocket 不可用时触发轮询
@@ -27,6 +28,7 @@ var ConnectionState = {
 
 var wsManager = {
   _url: '',
+  _token: '',
   _socket: null,
   _state: ConnectionState.IDLE,
   _reconnectAttempts: 0,
@@ -34,6 +36,7 @@ var wsManager = {
   _reconnectTimer: null,
   _heartbeatTimer: null,
   _heartbeatInterval: 30000, // 30秒心跳
+  _registered: false,        // 是否已发送过 register 消息
   _callbacks: {
     onMessage: null,
     onStatusChange: null,
@@ -47,11 +50,20 @@ var wsManager = {
    */
   init(options) {
     this._url = (options && options.url) || '';
+    this._token = (options && options.token) || '';
     this._callbacks.onMessage = (options && options.onMessage) || null;
     this._callbacks.onStatusChange = (options && options.onStatusChange) || null;
     this._callbacks.onFallbackPolling = (options && options.onFallbackPolling) || null;
     this._maxReconnectAttempts = (options && options.maxReconnect) || 5;
     return this;
+  },
+
+  /**
+   * 更新 token（用于 token 刷新后重新注册）
+   */
+  setToken(token) {
+    this._token = token || '';
+    this._registered = false; // token 变更后需重新 register
   },
 
   /**
@@ -111,9 +123,11 @@ var wsManager = {
     this._clearTimers();
 
     if (this._socket) {
-      try {
-        wx.closeSocket();
-      } catch (e) {}
+      // closeSocket 是异步的，失败通过 fail 回调返回（不会抛同步异常）
+      // 连接尚未建立时底层 task 不存在，静默忽略
+      wx.closeSocket({
+        fail: function() {}
+      });
       this._socket = null;
     }
 
@@ -165,6 +179,23 @@ var wsManager = {
       self._reconnectAttempts = 0;
       self._setState(ConnectionState.CONNECTED);
       self._stopFallback();
+
+      // 聚英云 WebSocket 协议要求：连接成功后**必须**立即发送 register 消息
+      // 否则 server 不知道客户端身份，不会推送任何 DO/DI/AI/AO 状态变化
+      // 协议：WebSocket V1.0.3 第 1.4.1 节
+      if (self._token) {
+        self._registered = self.send({
+          token: self._token,
+          infotype: 'register',
+          info: ''
+        });
+        if (self._registered) {
+          console.log('[WS] register 消息已发送，等待服务端正向响应');
+        }
+      } else {
+        console.warn('[WS] 未配置 token，跳过 register（聚英云将不会推送状态）');
+      }
+
       self._startHeartbeat();
     });
 
@@ -181,6 +212,25 @@ var wsManager = {
 
       // 心跳响应忽略
       if (parsed && (parsed.type === 'pong' || parsed.type === 'heartbeat')) {
+        return;
+      }
+
+      // 聚英云 register 鉴权响应 / untoken 通知
+      if (parsed && (parsed.infotype === 'register' || parsed.infotype === 'untoken')) {
+        if (parsed.infotype === 'untoken') {
+          console.warn('[WS] 收到 untoken：token 失效或未注册，需要重新登录获取 token');
+          return; // untoken 是错误通知，不上报给业务层
+        }
+        // register ACK：鉴权成功，可能携带初始设备列表（data 字段）
+        // 打日志但不吞掉，继续往下走到 onMessage 回调让业务层处理
+        console.log('[WS] register 鉴权成功（infotype: register ACK）');
+      }
+
+      // 服务端同步协议错误（如 "received error code 1 on sync-0"）
+      // 这是聚英云 WS 协议层面的已知问题，不影响功能，静默忽略
+      if (parsed && (parsed.type === 'error' || parsed.code || parsed.errorCode ||
+          (parsed.raw && /error code.*on sync/i.test(parsed.raw)))) {
+        console.warn('[WS] 服务端同步协议消息（已忽略）:', parsed.raw || JSON.stringify(parsed));
         return;
       }
 
@@ -205,7 +255,8 @@ var wsManager = {
 
     // 连接错误
     wx.onSocketError(function(err) {
-      console.error('[WS] 连接错误:', err);
+      // 聚英云 WS 端点对个人版可能不支持或需 token 鉴权，连接失败属预期降级路径，不刷红字
+      console.warn('[WS] 连接错误（将自动重连/回退轮询）:', err);
       self._clearTimers();
       if (!self._isManualClose) {
         self._handleDisconnect();

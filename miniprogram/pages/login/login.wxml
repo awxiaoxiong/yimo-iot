@@ -1,112 +1,99 @@
-<view class="page">
-  <view class="bg-decoration">
-    <view class="bg-circle bg-circle-1"></view>
-    <view class="bg-circle bg-circle-2"></view>
-    <view class="bg-circle bg-circle-3"></view>
-    <view class="bg-grid"></view>
+<view class="login-page">
+
+  <!-- 1. 顶部品牌Logo区 -->
+  <view class="brand-section">
+    <view class="brand-icon-box">
+      <text class="brand-icon">🛡️</text>
+    </view>
+    <text class="brand-title">Yimo智控中心</text>
+    <text class="brand-subtitle">安全可靠的远程设备管理平台</text>
   </view>
 
-  <scroll-view class="scroll-content" scroll-y>
-    <view class="logo-section">
-      <view class="logo-wrap">
-        <view class="logo-glow"></view>
-        <view class="logo-container">
-          <text class="logo-icon">⚡</text>
-        </view>
-      </view>
-      <text class="app-name">{{appName}}</text>
-      <text class="app-slogan">Yimo智控 · 智能家居控制中枢</text>
+  <!-- 2. 中间登录表单区 -->
+  <view class="form-section">
+
+    <!-- 分段Tab -->
+    <van-tabs active="{{ loginMethod === 'wechat' ? 0 : 1 }}" bind:change="onTabChange" color="#1989fa" line-width="40px" animated>
+      <van-tab title="微信一键登录" name="wechat" />
+      <van-tab title="手机号登录" name="mobile" />
+    </van-tabs>
+
+    <!-- 错误提示条 -->
+    <van-notice-bar
+      wx:if="{{ error }}"
+      left-icon="warning-o"
+      mode="closeable"
+      text="{{ error }}"
+      color="#ee0a24"
+      background="#fff1f0"
+      bind:close="onClearError"
+    />
+
+    <!-- 微信登录Tab -->
+    <view class="wechat-tab" wx:if="{{loginMethod === 'wechat'}}">
+      <text class="wechat-desc">使用微信授权快捷登录，无需手动输入手机号</text>
+      <button class="btn-wechat" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber" disabled="{{isLoggingIn}}">
+        <text class="btn-wechat-icon">💬</text>
+        <text>{{isLoggingIn ? '正在安全授权...' : '微信一键登录'}}</text>
+      </button>
+      <text class="wechat-hint">拒绝授权仍可登录，手机号可在设置中绑定</text>
     </view>
 
-    <view class="login-section">
-      <view class="login-card">
-        <view class="card-header">
-          <text class="welcome-text">欢迎使用</text>
-          <text class="welcome-sub">登录后即可使用全部功能</text>
-        </view>
+    <!-- 手机号登录Tab -->
+    <view class="mobile-tab" wx:else>
+      <view class="mobile-form">
+        <van-field
+          value="{{ phone }}"
+          label="手机号码"
+          type="number"
+          maxlength="11"
+          placeholder="请输入手机号"
+          left-icon="phone-o"
+          bind:change="onPhoneInput"
+        />
+        <van-field
+          value="{{ password }}"
+          label="登录密码"
+          type="password"
+          placeholder="请输入密码"
+          left-icon="lock"
+          bind:change="onPasswordInput"
+        />
+      </view>
 
-        <!-- Tab 切换 -->
-        <view class="login-tabs">
-          <view class="login-tab {{activeTab === 'wechat' ? 'active' : ''}}" data-tab="wechat" bindtap="onTabChange">
-            <text>微信登录</text>
-          </view>
-          <view class="login-tab {{activeTab === 'phone' ? 'active' : ''}}" data-tab="phone" bindtap="onTabChange">
-            <text>账号登录</text>
-          </view>
-        </view>
+      <van-button type="primary" block round bind:click="onMobileLogin" disabled="{{ isLoggingIn }}" loading="{{ isLoggingIn }}" loading-text="正在验证账号...">
+        登录系统
+      </van-button>
 
-        <!-- 微信登录面板 -->
-        <view class="tab-panel" wx:if="{{activeTab === 'wechat'}}">
-          <button class="wechat-login-btn" bindtap="onWechatLogin" loading="{{loading}}" disabled="{{loading}}">
-            <view class="btn-icon-wrap">
-              <text class="wechat-icon">💬</text>
-            </view>
-            <text class="btn-text">{{loading ? '登录中...' : '微信一键登录'}}</text>
-          </button>
-          <view class="tab-hint">使用微信账号授权登录，首次使用自动注册</view>
-        </view>
-
-        <!-- 账号登录面板 -->
-        <view class="tab-panel" wx:if="{{activeTab === 'phone'}}">
-          <view class="input-group">
-            <view class="input-icon-wrap">
-              <text class="input-icon">📱</text>
-            </view>
-            <input
-              class="input-field"
-              type="number"
-              maxlength="11"
-              placeholder="请输入手机号"
-              placeholder-style="color: #94a3b8;"
-              value="{{phone}}"
-              bindinput="onPhoneInput"
-            />
-          </view>
-
-          <view class="input-group">
-            <view class="input-icon-wrap">
-              <text class="input-icon">🔒</text>
-            </view>
-            <input
-              class="input-field"
-              password="{{!showPassword}}"
-              maxlength="32"
-              placeholder="请输入密码（6-32 位）"
-              placeholder-style="color: #94a3b8;"
-              value="{{password}}"
-              bindinput="onPasswordInput"
-            />
-            <view class="input-action" bindtap="onTogglePassword">
-              <text class="input-action-text">{{showPassword ? '隐藏' : '显示'}}</text>
-            </view>
-          </view>
-
-          <button class="phone-login-btn" bindtap="onPhoneLogin" loading="{{loading}}" disabled="{{loading}}">
-            <text class="phone-btn-text">{{loading ? '登录中...' : '登 录'}}</text>
-          </button>
-
-          <view class="tab-hint">未注册的手机号将自动创建账号，忘记密码请联系管理员重置</view>
-        </view>
-
-        <view class="agreement-section">
-          <view class="checkbox-wrap" bindtap="onAgreementChange">
-            <view class="custom-checkbox {{agreed ? 'checked' : ''}}">
-              <text class="check-icon" wx:if="{{agreed}}">✓</text>
-            </view>
-          </view>
-          <text class="agreement-text">
-            我已阅读并同意
-            <text class="link" bindtap="onAgreementTap">《用户协议》</text>
-            和
-            <text class="link" bindtap="onPrivacyTap">《隐私政策》</text>
-          </text>
-        </view>
+      <view class="form-actions">
+        <text class="form-link">💡 系统默认密码：<text class="form-link-bold">888888</text>（首次登录后请尽快修改）</text>
+        <text class="form-link">忘记密码请联系管理员重置</text>
       </view>
     </view>
 
-    <view class="footer">
-      <text class="footer-text">Powered by 聚英云平台</text>
-      <text class="footer-version">v1.0.0</text>
+    <!-- 管理员入口 -->
+    <van-cell-group inset style="margin-top: 40rpx;">
+      <van-cell
+        title="管理员控制台"
+        label="需验证身份，仅授权人员可进入"
+        icon="shield-o"
+        is-link
+        clickable
+        bind:click="onGoAdminLogin"
+      />
+    </van-cell-group>
+
+  </view>
+
+  <!-- 4. 底部版权与合规 -->
+  <view class="footer-section">
+    <view class="footer-links">
+      <text class="footer-link" catchtap="onShowPrivacy">隐私政策</text>
+      <text class="footer-sep">|</text>
+      <text class="footer-link" catchtap="onShowTerms">用户协议</text>
     </view>
-  </scroll-view>
+    <text class="footer-text">Yimo智控中心 v1.0.3</text>
+    <text class="footer-safe">🔒 您的数据经过加密保护，仅您本人可访问</text>
+  </view>
+
 </view>

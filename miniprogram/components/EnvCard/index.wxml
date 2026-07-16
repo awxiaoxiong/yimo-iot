@@ -1,0 +1,10 @@
+<view class="env-card {{type}}">
+  <view class="env-icon">{{icon}}</view>
+  <view class="env-info">
+    <view class="env-value">{{value}}<text class="env-unit">{{unit}}</text></view>
+    <view class="env-label">{{label}}</view>
+  </view>
+  <view class="env-bar">
+    <view class="env-bar-fill {{type}}" style="width: {{percent}}%;"></view>
+  </view>
+</view>

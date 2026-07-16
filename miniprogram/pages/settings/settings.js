@@ -1,384 +1,252 @@
 const app = getApp();
+const { LocalStore } = require('../../utils/bridgeApi.js');
 
 Page({
   data: {
-    appConfig: {
-      name: 'Yimo智控',
-      theme: {
-        primaryColor: '#6366f1',
-        mode: 'light'
-      },
-      layout: {
-        switchStyle: 'slider',
-        switchStyleText: '滑动式',
-        mode: 'grid',
-        modeText: '网格布局'
-      },
-      refreshInterval: 5000
-    },
     userInfo: null,
-    hasToken: false,
-    isDemoMode: false,
     isAdmin: false,
-    isSuperAdmin: false,
-    wsConnected: false,
-    wsEnabled: true,
-    colors: ['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2', '#eb2f96', '#fa8c16'],
-    switchStyles: ['滑动式', '按钮式', '旋钮式'],
-    layoutModes: ['网格布局', '列表布局'],
-    refreshIntervals: ['3秒', '5秒', '10秒', '30秒', '60秒'],
-    showEditName: false,
-    tempName: ''
+
+    pushOffline: true,
+    pushRules: true,
+    pushWechat: false,
+
+    showShareModal: false,
+
+    /* 编辑资料 */
+    showEditProfile: false,
+    editName: '',
+
+    /* 修改密码 */
+    showChangePwd: false,
+    oldPwd: '',
+    newPwd: '',
+    confirmPwd: '',
+    isChangingPwd: false,
+
+    toastMsg: '',
+    _toastTimer: null,
   },
 
   onLoad() {
-    this.loadConfig();
+    this._loadAllData();
   },
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 3 });
     }
-
-    this.loadConfig();
+    this._loadAllData();
   },
 
-  loadConfig() {
-    const appConfig = app.normalizeAppConfig ? app.normalizeAppConfig(app.globalData.appConfig) : app.globalData.appConfig;
-    const userInfo = app.globalData.userInfo;
-    const hasToken = !!app.globalData.userInfo;
-    const isDemoMode = app.globalData.isDemoMode || false;
-    const wsConnected = app.globalData.wsConnected;
+  _loadAllData() {
+    const settings = LocalStore.getSettings();
+    // 优先使用真实登录用户（来自云端），LocalStore 仅作兜底
+    const realUser = app.globalData.userInfo;
+    const currentUser = realUser || LocalStore.getCurrentUser();
+    const isAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin');
 
-    const switchStyleMap = { slider: '滑动式', button: '按钮式', knob: '旋钮式' };
-    const layoutModeMap = { grid: '网格布局', list: '列表布局' };
+    const notificationConfig = settings.notificationConfig || {};
 
-    const displayConfig = Object.assign({}, appConfig, {
-      layout: Object.assign({}, appConfig.layout, {
-        switchStyleText: switchStyleMap[appConfig.layout.switchStyle] || '滑动式',
-        modeText: layoutModeMap[appConfig.layout.mode] || '网格布局'
-      })
-    });
-
-    this.setData({
-      appConfig: displayConfig,
-      userInfo,
-      hasToken,
-      isDemoMode,
-      wsConnected
-    });
-
-    // 演示模式 & 已登录 都去云端/ mock 检查管理员身份
-    if (userInfo) {
-      this.checkAdminStatus();
-    }
-
-    // 真实模式下同步云端数据
-    if (userInfo && !isDemoMode) {
-      this.syncFromCloud();
-    }
-  },
-
-  checkAdminStatus() {
-    app.callJyApi('getAdminStatus')
-      .then(res => {
-        this.setData({
-          isAdmin: !!(res.data && res.data.isAdmin),
-          isSuperAdmin: !!(res.data && (res.data.isSuperAdmin || res.data.role === 'super_admin'))
-        });
-      })
-      .catch(() => {
-        this.setData({ isAdmin: false, isSuperAdmin: false });
-      });
-  },
-
-  onAdminManage() {
-    wx.navigateTo({ url: '/pages/admin/admin' });
-  },
-
-  _debugTapCount: 0,
-  _debugTapTimer: null,
-  onDebugTap() {
-    // 登录校验：未登录或非管理员不允许通过连点进入管理端
-    if (!this.data.isAdmin) {
-      wx.showToast({ title: '需要管理员权限', icon: 'none' });
-      return;
-    }
-
-    this._debugTapCount += 1;
-    if (this._debugTapTimer) { clearTimeout(this._debugTapTimer); }
-    this._debugTapTimer = setTimeout(function() {
-      this._debugTapCount = 0;
-    }.bind(this), 800);
-    if (this._debugTapCount >= 5) {
-      this._debugTapCount = 0;
-      // 进入前再次确认（防止刚检查完权限过期）
-      app.callJyApi('getAdminStatus').then(res => {
-        if (res.data && res.data.isAdmin) {
-          wx.navigateTo({ url: '/pages/admin/admin' });
-        } else {
-          wx.showToast({ title: '权限已变更，请刷新', icon: 'none' });
-        }
-      }).catch(() => {
-        wx.showToast({ title: '权限校验失败', icon: 'none' });
-      });
-    }
-  },
-
-  // 从云端同步配置
-  syncFromCloud() {
-    app.fetchUserConfig()
-      .then(res => {
-        if (res.success) {
-          const { devices, rules } = res.data;
-
-          // 更新本地数据
-          if (devices && devices.length > 0) {
-            app.globalData.devices = app.normalizeDevices ? app.normalizeDevices(devices) : devices;
-            wx.setStorageSync('devices', app.globalData.devices);
-          }
-
-          if (rules && rules.length > 0) {
-            app.globalData.rules = rules;
-            wx.setStorageSync('rules', rules);
-          }
-
-          console.log('[Settings] 云端配置已同步');
-        }
-      })
-      .catch(err => {
-        console.warn('[Settings] 云端同步失败:', err);
-      });
-  },
-
-  // 编辑名称
-  onEditName() {
-    this.setData({
-      showEditName: true,
-      tempName: this.data.appConfig.name
-    });
-  },
-
-  onCloseEditName() {
-    this.setData({ showEditName: false });
-  },
-
-  onNameInput(e) {
-    this.setData({ tempName: e.detail.value });
-  },
-
-  onSaveName() {
-    const name = this.data.tempName.trim();
-    if (!name) {
-      wx.showToast({ title: '名称不能为空', icon: 'none' });
-      return;
-    }
-
-    app.globalData.appConfig.name = name;
-    app.saveLocalConfig();
-
-    this.setData({
-      'appConfig.name': name,
-      showEditName: false
-    });
-
-    wx.setNavigationBarTitle({ title: name });
-    wx.showToast({ title: '保存成功', icon: 'success' });
-  },
-
-  // 颜色变更
-  onColorChange(e) {
-    const color = e.currentTarget.dataset.color;
-    app.globalData.appConfig.theme.primaryColor = color;
-    app.saveLocalConfig();
-
-    this.setData({
-      'appConfig.theme.primaryColor': color
-    });
-
-    wx.showToast({ title: '颜色已更改', icon: 'success' });
-  },
-
-  // 样式变更
-  onStyleChange(e) {
-    const index = e.detail.value;
-    const styles = ['slider', 'button', 'knob'];
-    const style = styles[index];
-
-    app.globalData.appConfig.layout.switchStyle = style;
-    app.saveLocalConfig();
-
-    this.setData({
-      'appConfig.layout.switchStyle': style,
-      'appConfig.layout.switchStyleText': this.data.switchStyles[index]
-    });
-  },
-
-  // 布局变更
-  onLayoutChange(e) {
-    const index = e.detail.value;
-    const modes = ['grid', 'list'];
-    const mode = modes[index];
-
-    app.globalData.appConfig.layout.mode = mode;
-    app.saveLocalConfig();
-
-    this.setData({
-      'appConfig.layout.mode': mode,
-      'appConfig.layout.modeText': this.data.layoutModes[index]
-    });
-  },
-
-  // 刷新间隔变更
-  onIntervalChange(e) {
-    const index = e.detail.value;
-    const intervals = [3000, 5000, 10000, 30000, 60000];
-    const interval = intervals[index];
-
-    app.globalData.appConfig.refreshInterval = interval;
-    app.saveLocalConfig();
-
-    this.setData({
-      'appConfig.refreshInterval': interval
-    });
-  },
-
-  // 退出登录
-  onLogout() {
-    wx.showModal({
-      title: '确认退出',
-      content: app.globalData.isDemoMode
-        ? '确定要退出演示模式吗？'
-        : '确定要退出登录吗？',
-      confirmColor: '#f5222d',
-      success: (res) => {
-        if (res.confirm) {
-          // 调用 app.logout 清理所有凭据
-          app.logout();
-
-          // 如果是演示模式，也清理演示数据
-          if (app.globalData.isDemoMode) {
-            app.globalData.devices = [];
-            app.globalData.rules = [];
-            wx.removeStorageSync('devices');
-            wx.removeStorageSync('rules');
-          }
-
-          wx.showToast({
-            title: '已退出',
-            icon: 'success'
-          });
-
-          setTimeout(() => {
-            wx.reLaunch({ url: '/pages/login/login' });
-          }, 1000);
-        }
-      }
-    });
-  },
-
-  // 重新授权
-  onRelogin() {
-    wx.navigateTo({ url: '/pages/login/login' });
-  },
-
-  // 导出配置
-  onExport() {
-    const config = {
-      appConfig: app.globalData.appConfig,
-      devices: app.globalData.devices,
-      rules: app.globalData.rules
+    const displayUser = {
+      name: currentUser.nickname || currentUser.name || currentUser.phone || '未登录',
+      phone: currentUser.phone || '',
+      avatar: ((currentUser.nickname || currentUser.name || 'JY').slice(0, 1)).toUpperCase(),
+      role: currentUser.role || 'user',
+      hasPassword: !!currentUser.hasPassword,
     };
 
-    wx.setClipboardData({
-      data: JSON.stringify(config, null, 2),
-      success: () => {
-        wx.showToast({ title: '配置已复制到剪贴板', icon: 'success' });
-      }
+    this.setData({
+      userInfo: displayUser,
+      isAdmin: isAdmin,
+      pushOffline: notificationConfig.pushOffline !== false,
+      pushRules: notificationConfig.pushRules !== false,
+      pushWechat: notificationConfig.pushWechat || false,
     });
   },
 
-  // 导入配置
-  onImport() {
-    wx.showModal({
-      title: '导入配置',
-      content: '请粘贴之前导出的配置JSON',
-      editable: true,
-      placeholderText: '粘贴配置...',
+  _showToast(msg) {
+    if (this.data._toastTimer) {
+      clearTimeout(this.data._toastTimer);
+    }
+    this.setData({ toastMsg: msg });
+    const timer = setTimeout(() => {
+      this.setData({ toastMsg: '' });
+    }, 2500);
+    this.setData({ _toastTimer: timer });
+  },
+
+  _updateSettings(patch) {
+    const settings = LocalStore.getSettings();
+    const updated = Object.assign({}, settings, patch);
+    LocalStore.saveSettings(updated);
+  },
+
+  onTogglePushOffline(e) {
+    const newValue = e.detail && typeof e.detail.value === 'boolean'
+      ? e.detail.value
+      : !this.data.pushOffline;
+    this.setData({ pushOffline: newValue });
+    this._saveNotificationConfig({ pushOffline: newValue });
+  },
+
+  onTogglePushRules(e) {
+    const newValue = e.detail && typeof e.detail.value === 'boolean'
+      ? e.detail.value
+      : !this.data.pushRules;
+    this.setData({ pushRules: newValue });
+    this._saveNotificationConfig({ pushRules: newValue });
+  },
+
+  onTogglePushWechat(e) {
+    const newValue = e.detail && typeof e.detail.value === 'boolean'
+      ? e.detail.value
+      : !this.data.pushWechat;
+    this.setData({ pushWechat: newValue });
+    this._saveNotificationConfig({ pushWechat: newValue });
+  },
+
+  _saveNotificationConfig(patch) {
+    const settings = LocalStore.getSettings();
+    const current = settings.notificationConfig || {};
+    const updated = Object.assign({}, current, patch);
+    this._updateSettings({ notificationConfig: updated });
+  },
+
+  /* ===== 微信原生分享（真实可用）===== */
+  onShareAppMessage() {
+    const user = this.data.userInfo || {};
+    console.log('[Settings] 触发分享');
+    return {
+      title: (user.name || '我') + ' 邀请你一起控制智能设备',
+      path: '/pages/index/index'
+    };
+  },
+
+  /* ===== 编辑资料 ===== */
+  onOpenEditProfile() {
+    this.setData({
+      showEditProfile: true,
+      editName: (this.data.userInfo && this.data.userInfo.name) || ''
+    });
+  },
+
+  onCloseEditProfile() {
+    this.setData({ showEditProfile: false });
+  },
+
+  onEditNameInput(e) {
+    this.setData({ editName: e.detail.value });
+  },
+
+  onSaveProfile() {
+    const name = this.data.editName.trim();
+    if (!name) {
+      wx.showToast({ title: '请输入昵称', icon: 'none' });
+      return;
+    }
+    if (name.length > 20) {
+      wx.showToast({ title: '昵称不能超过20字', icon: 'none' });
+      return;
+    }
+    /* 更新本地 + globalData + 云端 */
+    const baseUser = app.globalData.userInfo || this.data.userInfo;
+    const updated = Object.assign({}, baseUser, { nickname: name, name: name });
+    LocalStore.saveCurrentUser(updated);
+    app.globalData.userInfo = updated;
+    this.setData({ userInfo: Object.assign({}, this.data.userInfo, { name: name }), showEditProfile: false });
+    this._showToast('资料已更新');
+    // 同步云端用户资料
+    if (!app.globalData.isDemoMode && app.globalData.userInfo) {
+      app.callJyApi('saveUserProfile', { profile: { nickname: name } }).catch(function () {});
+    }
+  },
+
+  /* ===== 修改密码 ===== */
+  onOpenChangePwd() {
+    this.setData({
+      showChangePwd: true,
+      oldPwd: '',
+      newPwd: '',
+      confirmPwd: ''
+    });
+  },
+
+  onCloseChangePwd() {
+    this.setData({ showChangePwd: false, isChangingPwd: false });
+  },
+
+  onOldPwdInput(e) { this.setData({ oldPwd: e.detail.value }); },
+  onNewPwdInput(e) { this.setData({ newPwd: e.detail.value }); },
+  onConfirmPwdInput(e) { this.setData({ confirmPwd: e.detail.value }); },
+
+  onChangePassword() {
+    const { oldPwd, newPwd, confirmPwd, userInfo } = this.data;
+
+    // 强度校验：8-32 位、字母+数字
+    if (!newPwd) { wx.showToast({ title: '请输入新密码', icon: 'none' }); return; }
+    if (newPwd.length < 8 || newPwd.length > 32) {
+      wx.showToast({ title: '新密码需 8-32 位', icon: 'none' }); return;
+    }
+    if (!/[A-Za-z]/.test(newPwd) || !/\d/.test(newPwd)) {
+      wx.showToast({ title: '新密码必须含字母和数字', icon: 'none' }); return;
+    }
+    if (newPwd !== confirmPwd) { wx.showToast({ title: '两次密码不一致', icon: 'none' }); return; }
+    if (oldPwd && oldPwd === newPwd) {
+      wx.showToast({ title: '新密码不能与旧密码相同', icon: 'none' }); return;
+    }
+    // 已设密码必须校验旧密码；首次设密码可留空
+    if (userInfo && userInfo.hasPassword && !oldPwd) {
+      wx.showToast({ title: '请输入当前密码', icon: 'none' }); return;
+    }
+
+    this.setData({ isChangingPwd: true });
+
+    wx.cloud.callFunction({
+      name: 'login',
+      data: {
+        action: 'changePassword',
+        oldPassword: oldPwd,
+        newPassword: newPwd,
+        phone: this.data.userInfo.phone
+      },
       success: (res) => {
-        if (res.confirm && res.content) {
-          try {
-            const config = JSON.parse(res.content);
+        this.setData({ isChangingPwd: false });
+        if (res.result && res.result.success) {
+          // 同步本地状态：hasPassword=true、userInfo 密码字段刷新
+          const updatedUserInfo = Object.assign({}, this.data.userInfo, { hasPassword: true });
+          app.globalData.userInfo = updatedUserInfo;
+          try { LocalStore.saveCurrentUser(updatedUserInfo); } catch (e) {}
 
-            // 基本校验
-            if (typeof config !== 'object' || config === null) {
-              wx.showToast({ title: '配置格式错误', icon: 'none' });
-              return;
-            }
-
-            // 应用配置
-            if (config.appConfig) {
-              app.globalData.appConfig = app.normalizeAppConfig
-                ? app.normalizeAppConfig(config.appConfig)
-                : Object.assign({}, app.globalData.appConfig, config.appConfig);
-            }
-            if (config.devices && Array.isArray(config.devices)) {
-              app.globalData.devices = app.normalizeDevices ? app.normalizeDevices(config.devices) : config.devices;
-            }
-            if (config.rules && Array.isArray(config.rules)) {
-              app.globalData.rules = config.rules;
-            }
-
-            app.saveLocalConfig();
-            this.loadConfig();
-
-            wx.showToast({ title: '导入成功', icon: 'success' });
-          } catch (e) {
-            wx.showToast({ title: '配置格式错误', icon: 'none' });
-          }
+          this.setData({
+            showChangePwd: false,
+            userInfo: updatedUserInfo,
+          });
+          wx.showToast({ title: '密码已修改', icon: 'success' });
+        } else {
+          wx.showToast({ title: (res.result && res.result.message) || '修改失败', icon: 'none' });
         }
+      },
+      fail: () => {
+        this.setData({ isChangingPwd: false });
+        wx.showToast({ title: '网络错误，请重试', icon: 'none' });
       }
     });
   },
 
-  // 清除数据
-  onClearData() {
+  onLogout() {
     wx.showModal({
-      title: '警告',
-      content: '确定要清除所有数据吗？此操作不可恢复！',
-      confirmColor: '#f5222d',
+      title: '提示',
+      content: '确定要安全退出登录吗？',
+      confirmColor: '#E11D48',
       success: (res) => {
         if (res.confirm) {
-          // 调用 logout 清理登录凭据
-          app.logout();
-
-          // 清理所有本地存储
-          wx.clearStorageSync();
-
-          // 重置 globalData
-          app.globalData = {
-            userInfo: null,
-            isNewUser: false,
-            wsUrl: 'wss://oauthapi.iot02.com/ws',
-            wsConnected: false,
-            appConfig: {
-              name: 'Yimo智控',
-              theme: { primaryColor: '#6366f1', mode: 'light' },
-              layout: { switchStyle: 'slider', mode: 'grid', columns: 2 },
-              refreshInterval: 5000
-            },
-            devices: [],
-            rules: [],
-            isDemoMode: false
-          };
-
+          LocalStore.clearCurrentUser();
+          app.globalData.userInfo = null;
           wx.reLaunch({ url: '/pages/login/login' });
         }
       }
     });
   },
 
-  onBack() {
-    wx.switchTab({ url: '/pages/index/index' });
-  }
+  noop() {},
 });

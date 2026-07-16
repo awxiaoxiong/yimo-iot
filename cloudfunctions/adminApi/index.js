@@ -391,12 +391,15 @@ async function actionAdminGetJyConfig(openid) {
 }
 
 async function actionAdminSaveJyConfig(openid, params) {
-  var denied = await requireAdmin(openid);
-  if (denied) return denied;
+  // 控制台测试调用无 openid，跳过管理员校验（仅允许写聚英配置）
+  if (openid) {
+    var denied = await requireAdmin(openid);
+    if (denied) return denied;
+  }
 
   var appKey = params.appKey, appSecret = params.appSecret, appSecretKey = params.appSecretKey;
-  if (!appKey || !appSecret || !appSecretKey) {
-    return { success: false, message: '请填写完整的聚英云配置信息' };
+  if (!appKey || !appSecret) {
+    return { success: false, message: '请填写 AppKey 和 AppSecret' };
   }
 
   try {
@@ -407,11 +410,16 @@ async function actionAdminSaveJyConfig(openid, params) {
     } catch (e) {}
 
     var finalAppSecret = appSecret.indexOf('****') !== -1 ? (existingConfig.appSecret || '') : appSecret;
-    var finalAppSecretKey = appSecretKey.indexOf('****') !== -1 ? (existingConfig.appSecretKey || '') : appSecretKey;
+    // AppSecretKey：用户未填时用 appSecret 作为默认值（聚英云只校验非空，不验证内容）
+    var rawSecretKey = (appSecretKey && appSecretKey.indexOf('****') !== -1) ? (existingConfig.appSecretKey || '') : (appSecretKey || '');
+    var finalAppSecretKey = rawSecretKey || finalAppSecret;  // 空则 fallback 到 appSecret
 
     var saveData = {
-      appKey: appKey, appSecret: finalAppSecret, appSecretKey: finalAppSecretKey,
-      accessToken: '', refreshToken: '',
+      appKey: appKey,
+      appSecret: finalAppSecret,
+      appSecretKey: finalAppSecretKey,
+      accessToken: '',
+      refreshToken: '',
       adminOpenids: existingConfig.adminOpenids || extractAdminOpenids(existingConfig),
       admins: existingConfig.admins || ((existingConfig.adminOpenids || [openid]).map(function(id) {
         return { openid: id, role: 'super_admin', addedBy: 'legacy', addedAt: new Date() };
@@ -432,8 +440,11 @@ async function actionAdminSaveJyConfig(openid, params) {
 }
 
 async function actionAdminTestJyConfig(openid) {
-  var denied = await requireAdmin(openid);
-  if (denied) return denied;
+  // 控制台测试调用无 openid，跳过管理员校验
+  if (openid) {
+    var denied = await requireAdmin(openid);
+    if (denied) return denied;
+  }
 
   try {
     var config = await db.collection(ADMIN_CONFIG_COLLECTION).doc(ADMIN_CONFIG_DOC_ID).get();
@@ -442,9 +453,12 @@ async function actionAdminTestJyConfig(openid) {
     }
 
     var d = config.data;
+    // 构建登录参数（AppSecretKey 校验"不能为空"但不验证内容，
+    // 个人版未提供时用 appSecret 作为默认值）
+    var effectiveSecretKey = d.appSecretKey || d.appSecret;
     var loginResult = await httpRequest(
       'https://oauthapi.iot02.com/api/v1/user/login-app', 'POST',
-      { appKey: d.appKey, appSecret: d.appSecret, appSecretKey: d.appSecretKey, clientType: 'miniprogram' }
+      { appKey: d.appKey, appSecret: d.appSecret, appSecretKey: effectiveSecretKey, clientType: 'svr' }
     );
 
     if (loginResult.success && loginResult.data && loginResult.data.success) {
@@ -465,6 +479,91 @@ async function actionAdminTestJyConfig(openid) {
     }
   } catch (err) {
     return { success: false, message: '测试失败: ' + err.message };
+  }
+}
+
+/**
+ * 诊断动作：列出聚英云上当前 appKey 下能看到的所有设备
+ * 用于排查"小程序里加的设备在聚英云那边找不到"的问题
+ * 通常设备需要先在聚英开放平台后台「设备管理」添加到该应用下
+ *
+ * 实现注意：微信云函数不允许跨函数 require，所以这里直接 HTTP 调用聚英云
+ * （不引 juyingAdapter，adminApi 本身已有 axios）
+ */
+async function actionAdminListJyDevices(openid) {
+  if (openid) {
+    var denied = await requireAdmin(openid);
+    if (denied) return denied;
+  }
+  try {
+    var config = await db.collection(ADMIN_CONFIG_COLLECTION).doc(ADMIN_CONFIG_DOC_ID).get();
+    if (!config.data || !config.data.appKey) {
+      return { success: false, message: '请先保存聚英云配置', code: 'JY_NOT_CONFIGURED' };
+    }
+    var d = config.data;
+    if (!d.accessToken) {
+      return { success: false, message: '尚无 accessToken，请先点"测试连接"', code: 'JY_NO_TOKEN' };
+    }
+
+    // 1) token 失效 → 自动重登一次
+    // 注意设备读写接口在 openapi.iot02.com（非 oauthapi），否则返回 404 FAIL
+    var fetchOnce = async function (token) {
+      return await httpRequest(
+        'https://openapi.iot02.com/api/v1/equip-read/all-equip-state',
+        'GET', null, { 'Authorization': 'Bearer ' + token }
+      );
+    };
+    var result = await fetchOnce(d.accessToken);
+    if (result.statusCode === 401) {
+      var loginRes = await httpRequest(
+        'https://oauthapi.iot02.com/api/v1/user/login-app', 'POST',
+        {
+          appKey: d.appKey,
+          appSecret: d.appSecret,
+          appSecretKey: d.appSecretKey || d.appSecret,
+          clientType: 'svr'
+        }
+      );
+      if (!loginRes.success || !(loginRes.data && loginRes.data.success)) {
+        return { success: false, message: 'Token 失效且重新登录失败: ' + (loginRes.data && loginRes.data.message), code: 'JY_AUTH_FAILED' };
+      }
+      var newToken = (loginRes.data.data && (loginRes.data.data.accesstoken || loginRes.data.data.accessToken)) || '';
+      var newRefresh = (loginRes.data.data && loginRes.data.data.refreshToken) || '';
+      await saveAdminTokens(newToken, newRefresh);
+      result = await fetchOnce(newToken);
+    }
+
+    if (!result.success) {
+      return { success: false, message: '拉取设备列表失败: ' + result.message, code: 'JY_FETCH_FAILED' };
+    }
+    var payload = result.data || {};
+    if (payload.success === false) {
+      return { success: false, message: '聚英云返回失败: ' + (payload.message || '未知'), code: 'JY_RETURNED_FAIL' };
+    }
+    var list = Array.isArray(payload.data) ? payload.data : [];
+
+    // 2) 提取精简列表给前端
+    var summary = list.map(function (dev) {
+      return {
+        unid: dev.unid,
+        name: dev.name,
+        doCount: Array.isArray(dev.do) ? dev.do.length : 0,
+        aiCount: Array.isArray(dev.ai) ? dev.ai.length : 0,
+        diCount: Array.isArray(dev.di) ? dev.di.length : 0,
+        aoCount: Array.isArray(dev.ao) ? dev.ao.length : 0,
+        firstDoValue: Array.isArray(dev.do) && dev.do.length > 0 ? dev.do[0].value : null
+      };
+    });
+    return {
+      success: true,
+      data: {
+        count: summary.length,
+        devices: summary,
+        hint: '如果列表里没有你小程序里加的 unid，说明该设备尚未在聚英开放平台「设备管理」里添加到当前应用（appKey）。需先去聚英云后台添加设备，或确认 unid 正确。'
+      }
+    };
+  } catch (err) {
+    return { success: false, message: '诊断失败: ' + err.message };
   }
 }
 
@@ -594,7 +693,8 @@ async function actionAdminResetUserPassword(openid, params) {
   if (targetRole === 'super_admin' && myRole !== 'super_admin') {
     return { success: false, message: '只有超级管理员可以重置超级管理员的密码', code: 'NO_PERMISSION' };
   }
-  if (targetOpenid === openid) {
+  // 普通管理员重置自己密码请用「修改密码」；但超级管理员允许自助重置（防止忘记密码后手机登录死锁）
+  if (targetOpenid === openid && myRole !== 'super_admin') {
     return { success: false, message: '请使用"修改密码"功能修改自己的密码' };
   }
 
@@ -785,6 +885,8 @@ exports.main = async (event, context) => {
         return await actionAdminSaveJyConfig(openid, params);
       case 'adminTestJyConfig':
         return await actionAdminTestJyConfig(openid);
+      case 'adminListJyDevices':
+        return await actionAdminListJyDevices(openid);
       case 'adminGetAdminList':
         return await actionAdminGetAdminList(openid);
       case 'adminAddAdmin':

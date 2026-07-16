@@ -11,24 +11,26 @@
 └─────────────────────────────────────────────────────┘
           ↓ wx.cloud.callFunction          ↓ WebSocket
 ┌──────────────────────┐  ┌───────────────────────────┐
-│   云函数 (4个+1个)    │  │   聚英云 WebSocket         │
+│   云函数 (5个+1个)    │  │   聚英云 WebSocket         │
 │                      │  │   wss://oauthapi.iot02.com │
 │  userApi   用户数据   │  └───────────────────────────┘
 │  adminApi  管理后台   │
 │  deviceApi 设备控制   │  ┌───────────────────────────┐
 │  openApi   开放接口   │  │   适配器层 (P0)            │
 │  login     登录注册   │  │   PlatformAdapter (基类)   │
-└──────────────────────┘  │   JuyingAdapter (聚英云)   │
-          ↓               │   ────────────────────     │
-┌──────────────────────┐  │   后续可扩展:               │
-│   云数据库 (6个集合)   │  │   TuyaAdapter (涂鸦)       │
-│                      │  │   MiHomeAdapter (米家)     │
-│  admin_config 配置    │  └───────────────────────────┘
-│  users       用户     │            ↓
-│  api_keys    密钥(P1) │  ┌───────────────────────────┐
-│  api_logs    审计(P1) │  │   聚英云 REST API          │
-│  webhooks    回调(P1) │  │   https://oauthapi.iot02   │
-│  *devices    设备(规划)│  └───────────────────────────┘
+│  maintenance 定时运维 │  │   JuyingAdapter (聚英云)   │
+└──────────────────────┘  │   ────────────────────     │
+          ↓               │   后续可扩展:               │
+┌──────────────────────┐  │   TuyaAdapter (涂鸦)       │
+│   云数据库 (6个集合)   │  │   MiHomeAdapter (米家)     │
+│                      │  └───────────────────────────┘
+│  admin_config 配置    │            ↓
+│  users       用户     │  ┌───────────────────────────┐
+│  api_keys    密钥(P1) │  │   聚英云 REST API          │
+│  api_logs    审计(P1) │  │   https://oauthapi.iot02   │
+│  webhooks    回调(P1) │  └───────────────────────────┘
+│  *devices    设备(规划)│
+│  backup_*    备份(运维)│
 └──────────────────────┘
 ```
 
@@ -47,10 +49,11 @@
 | 云函数 | 用途 | 依赖 | 部署方式 |
 |--------|------|------|----------|
 | login | 微信登录/手机号登录/注册 | wx-server-sdk | 云端安装依赖 |
-| userApi | 用户数据 CRUD（设备/规则/资料） | wx-server-sdk | 云端安装依赖 |
+| userApi | 用户数据 CRUD（设备/规则/资料/UNID校验） | wx-server-sdk | 云端安装依赖 |
 | adminApi | 管理后台（用户管理/聚英云配置/API Key/Webhook） | wx-server-sdk, axios | 云端安装依赖 |
-| deviceApi | 设备控制（通过适配器层） | wx-server-sdk, axios | 云端安装依赖 |
+| deviceApi | 设备控制（通过适配器层，含 openid 归属校验） | wx-server-sdk, axios | 云端安装依赖 |
 | openApi | 开放 API（API Key 认证 + 限流 + 审计） | wx-server-sdk, axios | 云端安装依赖 |
+| maintenance | 定时运维（日志清理 + 数据备份 + 过期备份清理） | wx-server-sdk | 云端安装依赖 + 上传触发器 |
 | ~~jyApi~~ | ~~旧版（已废弃，保留兼容）~~ | wx-server-sdk, axios | 可选保留 |
 
 ### deviceApi 内部结构

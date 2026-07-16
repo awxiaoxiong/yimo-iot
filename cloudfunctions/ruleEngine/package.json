@@ -1,0 +1,9 @@
+{
+  "name": "ruleEngine",
+  "version": "1.0.0",
+  "description": "规则自动执行引擎 - 定时扫描并执行 time 类型规则",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

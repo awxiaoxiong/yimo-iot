@@ -3,7 +3,12 @@ const app = getApp();
 Page({
   data: {
     step: 1,
-    loading: false
+    loading: false,
+    steps: [
+      { text: '欢迎' },
+      { text: '同步' },
+      { text: '完成' }
+    ],
   },
 
   onLoad() {

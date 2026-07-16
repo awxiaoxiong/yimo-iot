@@ -1,0 +1,28 @@
+services:
+  emqx:
+    image: emqx:5.8.1
+    container_name: yimo-emqx
+    restart: unless-stopped
+    environment:
+      # 控制台默认管理员（首次启动写入，生产请改强密码）
+      EMQX_DASHBOARD__DEFAULT_USERNAME: admin
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: "Yimo2026!Admin"
+      # 禁止匿名连接（必须账号密码，见 etc/acl.conf）
+      EMQX_ALLOW_ANONYMOUS: "false"
+    ports:
+      - "1883:1883"        # 原生 MQTT（固件 / 原生客户端连这个）
+      - "8083:8083"        # WebSocket（浏览器 / H5 / WS 客户端，路径 /mqtt）
+      # - "8883:8883"      # TLS MQTT（生产：在 etc/emqx.conf 配置证书后启用，并挂载 certs）
+      - "18083:18083"      # EMQX 控制台（仅内网！切勿在软路由转发到公网）
+    volumes:
+      - ./data:/opt/emqx/data
+      - ./etc/emqx.conf:/opt/emqx/etc/emqx.conf:ro
+      - ./etc/acl.conf:/opt/emqx/etc/acl.conf:ro
+      - ./etc/auth-bootstrap.csv:/opt/emqx/etc/auth-bootstrap.csv:ro   # 内置账号（首次启动自动导入）
+      # - ./certs:/opt/emqx/certs:ro   # 启用 TLS 时放证书
+    networks:
+      - yimo-net
+
+networks:
+  yimo-net:
+    driver: bridge

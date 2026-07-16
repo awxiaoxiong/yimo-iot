@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "openapi": []
+  },
+  "triggers": [
+    {
+      "name": "ruleEngineTimer",
+      "type": "timer",
+      "config": "0 * * * * * *"
+    }
+  ],
+  "timeout": 15,
+  "memorySize": 256
+}

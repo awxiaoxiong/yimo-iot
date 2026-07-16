@@ -1,0 +1,22 @@
+services:
+  gateway:
+    # 离线部署：直接用预构建镜像（images/yimo-bridge-latest.tar 导入），NAS 无需联网拉取
+    # 代码改动后本地重建：docker build -t yimo-bridge:latest .  然后重新导出 tar
+    image: yimo-bridge:latest
+    container_name: yimo-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file: .env
+    volumes:
+      - ./state:/app/state      # 设备状态本地缓存
+    # 与 yimo-emqx 同属 yimo-net 网络，用容器名直连（无需 host.docker.internal）
+    networks:
+      - yimo-net
+
+networks:
+  yimo-net:
+    # ⚠️ emqx compose 实际建出的网络叫 "emqx_yimo-net"（compose 自动加项目名前缀）
+    # 用 name 字段锚定真实名；本 compose 不再声明 network，桥接进来即可
+    name: emqx_yimo-net
+    external: true

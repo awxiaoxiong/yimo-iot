@@ -1,35 +1,20 @@
-/* ============================================
-   自定义 TabBar - 科技感设计
-   ============================================ */
-
 .tab-bar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   z-index: 999;
-  pointer-events: none;
-}
-
-.tab-bar-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-top: 1rpx solid rgba(255, 255, 255, 0.8);
-  box-shadow: 
-    0 -8rpx 32rpx rgba(15, 23, 42, 0.08),
-    0 -2rpx 8rpx rgba(15, 23, 42, 0.04);
+  border-top: none;
+  box-shadow: 0 -4rpx 24rpx rgba(0, 0, 0, 0.06);
+  pointer-events: none;
 }
 
 .tab-bar-content {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-around;
   padding: 12rpx 16rpx 8rpx;
   pointer-events: auto;
@@ -40,78 +25,77 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
+  gap: 6rpx;
   padding: 8rpx 0;
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   position: relative;
+  transition: all 0.2s ease;
 }
 
 .tab-icon-wrap {
   position: relative;
-  width: 64rpx;
-  height: 64rpx;
+  width: 44rpx;
+  height: 44rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 4rpx;
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.tab-icon-bg {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 80rpx;
-  height: 80rpx;
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
-  border-radius: 50%;
-  opacity: 0.15;
-  filter: blur(8rpx);
-  animation: icon-glow 2s ease-in-out infinite;
-}
-
-@keyframes icon-glow {
-  0%, 100% { opacity: 0.15; transform: translate(-50%, -50%) scale(1); }
-  50% { opacity: 0.3; transform: translate(-50%, -50%) scale(1.15); }
-}
-
-.tab-icon {
-  position: relative;
-  z-index: 2;
-  font-size: 40rpx;
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  filter: grayscale(30%);
+  transition: transform 0.2s ease;
 }
 
 .tab-item.active .tab-icon-wrap {
-  transform: translateY(-6rpx) scale(1.1);
+  transform: scale(1.08);
 }
 
-.tab-item.active .tab-icon {
-  filter: none;
-  transform: scale(1.1);
+.tab-icon {
+  font-size: 40rpx;
+  line-height: 1;
+  transition: all 0.2s ease;
 }
 
 .tab-text {
   font-size: 20rpx;
-  color: #94a3b8;
+  line-height: 1;
+  color: #999;
   font-weight: 500;
-  transition: all 0.3s ease;
-  letter-spacing: 1rpx;
+  letter-spacing: 0.5rpx;
+  transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .tab-item.active .tab-text {
-  color: #6366f1;
+  color: #1989fa;
   font-weight: 700;
-  font-size: 22rpx;
 }
 
-.tab-item:active {
-  transform: scale(0.92);
+.tab-indicator {
+  position: absolute;
+  bottom: 0;
+  width: 6rpx;
+  height: 6rpx;
+  background: #1989fa;
+  border-radius: 50%;
+  transition: all 0.2s ease;
+}
+
+.tab-badge {
+  position: absolute;
+  top: 2rpx;
+  right: 2rpx;
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #ff3b30;
+  border: 2rpx solid #fff;
 }
 
 .safe-area {
   height: env(safe-area-inset-bottom);
-  background: rgba(255, 255, 255, 0.9);
+  background: transparent;
+}
+
+.home-indicator {
+  width: 108rpx;
+  height: 4rpx;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4rpx;
 }

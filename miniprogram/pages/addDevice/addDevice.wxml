@@ -1,189 +1,313 @@
 <view class="container">
   <!-- 导航栏 -->
-  <view class="nav-bar">
-    <view class="nav-left" bindtap="onBack">
-      <text class="nav-back">‹</text>
-    </view>
-    <text class="nav-title">{{isEdit ? '编辑设备' : '添加设备'}}</text>
-    <view class="nav-right"></view>
-  </view>
-  
-  <!-- 表单 -->
-  <view class="form-section">
-    <!-- 设备基本信息 -->
+  <van-nav-bar
+    title="{{step === 1 ? '添加设备' : (step === 2 ? '通道配置' : '配置通道' + (currentChannelIdx + 1))}}"
+    left-arrow
+    bind:click-left="onNavBack"
+    safe-area-inset-top
+    placeholder
+    fixed
+  />
+
+  <!-- ============================== -->
+  <!-- 添加模式 - 步骤1：设备信息      -->
+  <!-- ============================== -->
+  <view class="form-section" wx:if="{{step === 1}}">
+
     <view class="form-card">
-      <view class="form-title">基本信息</view>
-      
-      <view class="form-item">
-        <text class="form-label">设备名称</text>
-        <input 
-          class="form-input" 
-          placeholder="请输入设备名称"
-          value="{{formData.name}}"
-          bindinput="onNameInput"
-        />
-      </view>
-      
-      <view class="form-item">
-        <text class="form-label">设备UNID</text>
-        <input 
-          class="form-input" 
-          placeholder="请输入设备唯一标识"
-          value="{{formData.unid}}"
-          bindinput="onUnidInput"
-        />
-      </view>
-      
-      <view class="form-item">
-        <text class="form-label">设备类型</text>
-        <view class="type-selector">
-          <view 
-            class="type-item {{formData.type === 'switch' ? 'active' : ''}}"
-            bindtap="onTypeSelect"
-            data-type="switch"
-          >
-            <text class="type-icon">🔌</text>
-            <text class="type-name">开关</text>
-          </view>
-          <view 
-            class="type-item {{formData.type === 'sensor' ? 'active' : ''}}"
-            bindtap="onTypeSelect"
-            data-type="sensor"
-          >
-            <text class="type-icon">📊</text>
-            <text class="type-name">传感器</text>
-          </view>
-          <view 
-            class="type-item {{formData.type === 'relay' ? 'active' : ''}}"
-            bindtap="onTypeSelect"
-            data-type="relay"
-          >
-            <text class="type-icon">⚡</text>
-            <text class="type-name">继电器</text>
+      <view class="form-title">设备信息</view>
+
+      <!-- 接入平台选择 -->
+        <view class="form-item">
+          <text class="form-label">接入平台</text>
+          <view class="platform-selector">
+            <view class="platform-item {{platform === 'juying' ? 'active' : ''}}" data-platform="juying" bindtap="onPlatformSelect">
+              <text class="platform-icon">☁️</text>
+              <text class="platform-name">云端接入</text>
+            </view>
+            <view class="platform-item {{platform === 'ebyte' ? 'active' : ''}}" data-platform="ebyte" bindtap="onPlatformSelect">
+              <text class="platform-icon">📡</text>
+              <text class="platform-name">本地网关</text>
+            </view>
+            <view class="platform-item {{platform === 'tastek' ? 'active' : ''}}" data-platform="tastek" bindtap="onPlatformSelect">
+              <text class="platform-icon">🔌</text>
+              <text class="platform-name">塔石DTU</text>
+            </view>
           </view>
         </view>
-      </view>
-      
-      <view class="form-item" wx:if="{{formData.type !== 'sensor'}}">
-        <text class="form-label">通道号</text>
-        <input 
-          class="form-input" 
-          type="number"
-          placeholder="请输入通道号(1-8)"
-          value="{{formData.channel}}"
-          bindinput="onChannelInput"
-        />
+
+      <view class="form-item">
+        <text class="form-label">{{platform === 'ebyte' ? '设备ID' : '设备 UNID'}}</text>
+        <view class="unid-row">
+          <van-field
+            value="{{unid}}"
+            placeholder="{{platform === 'ebyte' ? '设备标识(如 YIMO-123456)' : '请输入或扫码获取'}}"
+            border="{{false}}"
+            custom-style="background-color: #F8FAFC; border: 2rpx solid #F1F5F9; border-radius: 13.6rpx; padding: 0 17rpx; height: 64.6rpx; font-size: 23.8rpx;"
+            bind:change="onUnidInput"
+          />
+          <view class="scan-btn" bindtap="onScanCode">
+            <text class="scan-icon">📷</text>
+            <text class="scan-text">扫码</text>
+          </view>
+        </view>
       </view>
 
-      <!-- 传感器专属：数据单位 -->
-      <view class="form-item" wx:if="{{formData.type === 'sensor'}}">
-        <text class="form-label">数据单位</text>
-        <picker mode="selector" range="{{unitList}}" bindchange="onUnitChange">
-          <view class="form-picker">
-            <text>{{formData.unit || '选择单位'}}</text>
-            <text class="picker-arrow">›</text>
-          </view>
-        </picker>
+      <view class="form-item" wx:if="{{platform === 'ebyte' || platform === 'tastek'}}">
+          <text class="form-label">设备名称</text>
+          <van-field
+            value="{{boxName}}"
+            placeholder="如：客厅配电箱"
+            border="{{false}}"
+            custom-style="background-color: #F8FAFC; border: 2rpx solid #F1F5F9; border-radius: 13.6rpx; padding: 0 17rpx; height: 64.6rpx; font-size: 23.8rpx;"
+            bind:change="onBoxNameInput"
+          />
+        </view>
+
+      <view class="form-item">
+        <text class="form-label">通道数量</text>
+        <view class="channel-count-input-row">
+          <van-stepper
+            value="{{channelCount}}"
+            min="1"
+            max="32"
+            bind:change="onStepperChange"
+            bind:blur="onChannelCountBlur"
+          />
+          <text class="count-unit">路</text>
+        </view>
       </view>
-      
+
       <view class="form-item">
         <text class="form-label">分组</text>
-        <input 
-          class="form-input" 
-          placeholder="请输入分组名称，例如：一楼大厅"
-          value="{{formData.group}}"
-          bindinput="onGroupInput"
+        <van-field
+          value="{{group}}"
+          placeholder="如：一楼大厅"
+          border="{{false}}"
+          custom-style="background-color: #F8FAFC; border: 2rpx solid #F1F5F9; border-radius: 13.6rpx; padding: 0 17rpx; height: 64.6rpx; font-size: 23.8rpx;"
+          bind:change="onGroupInput"
         />
         <view class="group-tags">
-          <view 
-            class="group-tag {{formData.group === group ? 'active' : ''}}"
+          <view
+            class="group-tag {{group === g ? 'active' : ''}}"
             wx:for="{{groupList}}"
-            wx:for-item="group"
-            wx:key="group"
-            data-group="{{group}}"
+            wx:for-item="g"
+            wx:key="g"
+            data-group="{{g}}"
             bindtap="onGroupSelect"
-          >{{group}}</view>
+          >{{g}}</view>
         </view>
       </view>
     </view>
-    
-    <!-- 外观设置 -->
+
+    <van-notice-bar
+      left-icon="info-o"
+      text="{{platform === 'ebyte' ? '💡 本地网关设备：设备ID即MQTT模块标识，设备状态由你自己的桥接服务回写' : '💡 输入设备UNID和通道数量后，点击下一步进入通道配置页面，逐路配置每个通道的功能'}}"
+      wrapable
+    />
+    <van-notice-bar
+      left-icon="info-o"
+      text="🔒 每个设备{{platform === 'ebyte' ? 'ID' : 'UNID'}}只能绑定一个账号，已被其他账号绑定的无法重复添加"
+      color="#F57C00"
+      background="#FFF8E1"
+      wrapable
+    />
+  </view>
+
+  <!-- ============================== -->
+  <!-- 添加模式 - 步骤2：通道网格      -->
+  <!-- ============================== -->
+  <view class="form-section" wx:if="{{step === 2}}">
+
+    <!-- 设备摘要卡片 -->
+    <view class="device-summary-card" bindtap="onBackToStep1">
+      <view class="device-summary-left">
+        <view class="device-summary-icon">📡</view>
+        <view class="device-summary-info">
+          <text class="device-summary-unid">{{unid}}</text>
+          <text class="device-summary-meta">{{platform === 'ebyte' ? '本地网关 · ' : ''}}{{channelCount}} 路 · {{group}}</text>
+        </view>
+      </view>
+      <view class="device-summary-edit">
+        <text class="edit-text">编辑</text>
+        <text class="edit-arrow">›</text>
+      </view>
+    </view>
+
+    <!-- 批量操作工具栏 -->
+    <view class="batch-toolbar">
+      <text class="batch-info">共 {{channelCount}} 路 · 已启用 {{enabledCount}} 路</text>
+      <view class="batch-actions">
+        <view class="batch-btn" bindtap="onBatchEnable">
+          <text>✅ 全部启用</text>
+        </view>
+        <view class="batch-btn batch-btn-warn" bindtap="onBatchDisable">
+          <text>⛔ 全部禁用</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 通道网格 -->
+    <view class="channel-grid-card">
+      <view class="grid-title">点击通道数字进行配置，灰色 = 已禁用不会保存</view>
+      <view class="channel-grid">
+        <view
+          class="channel-grid-item {{ch.configured ? 'configured' : ''}} {{!ch.enabled ? 'disabled' : ''}}"
+          wx:for="{{channels}}"
+          wx:for-item="ch"
+          wx:for-index="idx"
+          wx:key="idx"
+          data-index="{{idx}}"
+          bindtap="onChannelTap"
+        >
+          <view class="grid-num">{{idx + 1}}</view>
+          <view class="grid-label" wx:if="{{ch.configured && ch.name}}">{{ch.name}}</view>
+          <view class="grid-label" wx:elif="{{!ch.enabled}}">已禁用</view>
+          <view class="grid-label unconfigured" wx:else>未配置</view>
+          <view class="grid-check" wx:if="{{ch.configured}}">✓</view>
+        </view>
+      </view>
+    </view>
+
+    <van-notice-bar
+      left-icon="info-o"
+      text="💡 点击数字进入该通道配置，配置完成后点击保存即可批量创建所有已启用通道"
+      wrapable
+    />
+  </view>
+
+  <!-- ============================== -->
+  <!-- 添加模式 - 步骤3：单通道配置    -->
+  <!-- ============================== -->
+  <view class="form-section" wx:if="{{step === 3}}">
+
     <view class="form-card">
-      <view class="form-title">外观设置</view>
-      
-      <view class="form-item">
-        <text class="form-label">图标</text>
-        <view class="icon-selector">
-          <view 
-            class="icon-item {{formData.icon === icon ? 'active' : ''}}"
-            wx:for="{{iconList}}"
-            wx:for-item="icon"
-            wx:key="icon"
-            bindtap="onIconSelect"
-            data-icon="{{icon}}"
-          >
-            {{icon}}
-          </view>
-        </view>
+      <view class="channel-config-header">
+        <view class="channel-config-badge">{{currentChannelIdx + 1}}</view>
+        <text class="channel-config-title">通道 {{currentChannelIdx + 1}}</text>
       </view>
-      
-      <view class="form-item" wx:if="{{formData.type !== 'sensor'}}">
-        <text class="form-label">控制样式</text>
-        <view class="style-selector">
-          <view 
-            class="style-item {{formData.style.type === 'slider' ? 'active' : ''}}"
-            bindtap="onStyleSelect"
-            data-style="slider"
-          >
-            <view class="style-preview slider-preview">
-              <view class="preview-track"></view>
-              <view class="preview-thumb"></view>
-            </view>
-            <text class="style-name">滑动式</text>
-          </view>
-          <view 
-            class="style-item {{formData.style.type === 'button' ? 'active' : ''}}"
-            bindtap="onStyleSelect"
-            data-style="button"
-          >
-            <view class="style-preview button-preview">
-              <view class="preview-btn"></view>
-            </view>
-            <text class="style-name">按钮式</text>
-          </view>
-          <view 
-            class="style-item {{formData.style.type === 'knob' ? 'active' : ''}}"
-            bindtap="onStyleSelect"
-            data-style="knob"
-          >
-            <view class="style-preview knob-preview">
-              <view class="preview-knob"></view>
-            </view>
-            <text class="style-name">旋钮式</text>
+
+      <!-- 启停大开关（独立一行，醒目） -->
+      <view class="enable-row">
+        <view class="enable-row-left">
+          <text class="enable-row-icon">{{chEnabled ? '✅' : '⛔'}}</text>
+          <view class="enable-row-text">
+            <text class="enable-row-title">启用此通道</text>
+            <text class="enable-row-hint">关闭后，保存时此通道不会被创建，首页/设备页也不会显示</text>
           </view>
         </view>
+        <van-switch checked="{{chEnabled}}" bind:change="onChSwitchChange" size="24px" />
       </view>
-      
-      <view class="form-item">
-        <text class="form-label">主题颜色</text>
-        <view class="color-selector">
-          <view 
-            class="color-item {{formData.style.color === color ? 'active' : ''}}"
-            wx:for="{{colorList}}"
-            wx:for-item="color"
-            wx:key="color"
-            style="background-color: {{color}}"
-            bindtap="onColorSelect"
-            data-color="{{color}}"
-          ></view>
+
+      <block wx:if="{{chEnabled}}">
+        <view class="form-item">
+          <text class="form-label">通道名称</text>
+          <van-field
+            value="{{chName}}"
+            placeholder="如：客厅灯"
+            border="{{false}}"
+            custom-style="background-color: #F8FAFC; border: 2rpx solid #F1F5F9; border-radius: 13.6rpx; padding: 0 17rpx; height: 64.6rpx; font-size: 23.8rpx;"
+            bind:change="onChNameInput"
+          />
         </view>
+
+        <view class="form-item">
+          <text class="form-label">类型</text>
+          <view class="type-selector">
+            <view class="type-item {{chType === 'switch' ? 'active' : ''}}" bindtap="onChTypeSelect" data-type="switch">
+              <text class="type-icon">🔌</text>
+              <text class="type-name">开关</text>
+            </view>
+            <view class="type-item {{chType === 'sensor' ? 'active' : ''}}" bindtap="onChTypeSelect" data-type="sensor">
+              <text class="type-icon">📊</text>
+              <text class="type-name">传感器</text>
+            </view>
+            <view class="type-item {{chType === 'relay' ? 'active' : ''}}" bindtap="onChTypeSelect" data-type="relay">
+              <text class="type-icon">⚡</text>
+              <text class="type-name">继电器</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">图标</text>
+          <view class="icon-selector">
+            <view
+              class="icon-item {{chIcon === icon ? 'active' : ''}}"
+              wx:for="{{iconList}}"
+              wx:for-item="icon"
+              wx:key="icon"
+              bindtap="onChIconSelect"
+              data-icon="{{icon}}"
+            >{{icon}}</view>
+          </view>
+        </view>
+
+        <view class="form-item">
+          <text class="form-label">主题颜色</text>
+          <view class="color-selector">
+            <view
+              class="color-item {{chColor === color ? 'active' : ''}}"
+              wx:for="{{colorList}}"
+              wx:for-item="color"
+              wx:key="color"
+              style="background-color: {{color}}"
+              bindtap="onChColorSelect"
+              data-color="{{color}}"
+            ></view>
+          </view>
+        </view>
+
+        <view class="form-item" wx:if="{{chType !== 'sensor'}}">
+          <text class="form-label">控制样式</text>
+          <view class="style-selector">
+            <view class="style-item {{chStyleType === 'slider' ? 'active' : ''}}" bindtap="onChStyleSelect" data-style="slider">
+              <view class="style-preview slider-preview"><view class="preview-track"></view><view class="preview-thumb"></view></view>
+              <text class="style-name">滑动式</text>
+            </view>
+            <view class="style-item {{chStyleType === 'button' ? 'active' : ''}}" bindtap="onChStyleSelect" data-style="button">
+              <view class="style-preview button-preview"><view class="preview-btn"></view></view>
+              <text class="style-name">按钮式</text>
+            </view>
+            <view class="style-item {{chStyleType === 'knob' ? 'active' : ''}}" bindtap="onChStyleSelect" data-style="knob">
+              <view class="style-preview knob-preview"><view class="preview-knob"></view></view>
+              <text class="style-name">旋钮式</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="form-item" wx:if="{{chType === 'sensor'}}">
+          <text class="form-label">数据单位</text>
+          <picker mode="selector" range="{{unitList}}" bindchange="onChUnitChange">
+            <view class="form-picker">
+              <text>{{chUnit || '选择单位'}}</text>
+              <text class="picker-arrow">›</text>
+            </view>
+          </picker>
+        </view>
+      </block>
+
+      <view class="channel-disabled-hint" wx:if="{{!chEnabled}}">
+        <text>该通道已禁用，保存时不会创建</text>
       </view>
     </view>
   </view>
-  
+
   <!-- 底部按钮 -->
-  <view class="bottom-bar">
-    <button class="btn-cancel" bindtap="onCancel">取消</button>
-    <button class="btn-save" bindtap="onSave">保存</button>
+  <view class="bottom-bar" wx:if="{{step === 1}}">
+    <van-button plain round custom-style="flex: 1; height: 81.6rpx; font-size: 28rpx; font-weight: 600;" bind:click="onCancel">取消</van-button>
+    <van-button type="primary" round block custom-style="flex: 1; height: 81.6rpx; font-size: 28rpx; font-weight: 600;" bind:click="onNextStep">下一步</van-button>
+  </view>
+
+  <!-- 步骤2底部：保存按钮 -->
+  <view class="bottom-bar" wx:if="{{step === 2}}">
+    <van-button plain round custom-style="flex: 1; height: 81.6rpx; font-size: 28rpx; font-weight: 600;" bind:click="onBackToStep1">上一步</van-button>
+    <van-button type="primary" round block custom-style="flex: 1; height: 81.6rpx; font-size: 28rpx; font-weight: 600;" bind:click="onSaveAll">保存设备</van-button>
+  </view>
+
+  <!-- 步骤3底部：完成/取消 -->
+  <view class="bottom-bar" wx:if="{{step === 3}}">
+    <van-button plain round custom-style="flex: 1; height: 81.6rpx; font-size: 28rpx; font-weight: 600;" bind:click="onChannelConfigCancel">取消</van-button>
+    <van-button type="primary" round block custom-style="flex: 1; height: 81.6rpx; font-size: 28rpx; font-weight: 600;" bind:click="onChannelConfigDone">完成</van-button>
   </view>
 </view>

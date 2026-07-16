@@ -10,9 +10,9 @@
     "minified": true,
     "newFeature": true,
     "coverView": true,
-    "nodeModules": false,
+    "nodeModules": true,
     "autoCompile": true,
-    "miniprogramNpmDist": false,
+    "miniprogramNpmDist": true,
     "uploadWithSourceMap": true,
     "compileHotReLoad": false,
     "lazyloadPlaceholderEnable": false,
@@ -34,12 +34,14 @@
     "swc": false,
     "disableSWC": true,
     "babelSetting": {
-      "ignore": ["**/*"],
+      "ignore": [
+        "**/*"
+      ],
       "disablePlugins": [],
       "outputPath": ""
     }
   },
-  "appid": "wx058648faa4516497",
+  "appid": "wx2e93daf8f8dd57a5",
   "projectname": "Yimo智控",
   "condition": {},
   "editorSetting": {
@@ -47,16 +49,17 @@
     "tabSize": 2
   },
   "cloudbaseRoot": "cloudbase/",
-  "libVersion": "3.16.1",
+  "libVersion": "3.16.2",
   "compileType": "miniprogram",
   "simulatorPluginLibVersion": {},
   "packOptions": {
     "ignore": [
       {
-        "type": "file",
-        "value": "miniprogram/utils/mockData.js"
+        "value": "miniprogram/utils/mockData.js",
+        "type": "file"
       }
     ],
     "include": []
-  }
+  },
+  "cloudfunctionTemplateRoot": "cloudfunctionTemplate/"
 }

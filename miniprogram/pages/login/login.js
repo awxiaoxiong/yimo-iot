@@ -1,276 +1,199 @@
 const app = getApp();
+const { LocalStore } = require('../../utils/bridgeApi.js');
 
 Page({
   data: {
-    appName: 'Yimo智控',
-    loading: false,
-    agreed: false,
-    activeTab: 'wechat', // 'wechat' | 'phone'
+    loginMethod: 'wechat',
     phone: '',
     password: '',
-    showPassword: false
+    error: '',
+    isLoggingIn: false,
   },
 
   onLoad() {
-    if (app.globalData.userInfo || app.globalData.isDemoMode) {
-      wx.switchTab({ url: '/pages/index/index' });
-    }
+    LocalStore.clearCurrentUser();
+    // 登录页：停掉所有轮询 + WebSocket，避免继承前一个页面的资源占用
+    if (app.stopStatusPolling) app.stopStatusPolling();
   },
 
-  // 切换登录方式 Tab
   onTabChange(e) {
-    const tab = e.currentTarget.dataset.tab;
-    if (tab === this.data.activeTab) return;
+    const method = e.detail ? e.detail.name : e.currentTarget.dataset.method;
+    if (!method) return;
     this.setData({
-      activeTab: tab,
-      phone: '',
-      password: '',
-      showPassword: false
+      loginMethod: method,
+      error: '',
     });
   },
 
-  // 微信一键登录
-  onWechatLogin() {
-    if (!this.data.agreed) {
-      wx.showToast({ title: '请先同意用户协议和隐私政策', icon: 'none' });
-      return;
-    }
-    this.setData({ loading: true });
-
-    this._callLogin({
-      action: 'wechat'
-    }).then(res => {
-      this.setData({ loading: false });
-      if (res.success) {
-        this._onLoginSuccess(res);
-      } else {
-        wx.showToast({ title: res.message || '登录失败', icon: 'none' });
-      }
-    }).catch(err => {
-      this.setData({ loading: false });
-      console.error('[Login] 云函数调用失败', err);
-      wx.showToast({ title: '登录失败，请重试', icon: 'none' });
-    });
+  onClearError() {
+    this.setData({ error: '' });
   },
 
   onPhoneInput(e) {
-    this.setData({ phone: e.detail.value });
+    const val = e.detail ? (e.detail.value !== undefined ? e.detail.value : e.detail) : e.detail.value;
+    this.setData({ phone: val, error: '' });
   },
 
   onPasswordInput(e) {
-    this.setData({ password: e.detail.value });
+    const val = e.detail ? (e.detail.value !== undefined ? e.detail.value : e.detail) : e.detail.value;
+    this.setData({ password: val, error: '' });
   },
 
-  onTogglePassword() {
-    this.setData({ showPassword: !this.data.showPassword });
+  _validatePhone(phone) {
+    if (!phone) return '请输入手机号';
+    if (!/^1[3-9]\d{9}$/.test(phone)) return '请输入正确的11位手机号';
+    return null;
   },
 
-  // 手机号 + 密码登录
-  onPhoneLogin() {
-    if (!this.data.agreed) {
-      wx.showToast({ title: '请先同意用户协议和隐私政策', icon: 'none' });
-      return;
-    }
-    const phone = (this.data.phone || '').trim();
-    const password = this.data.password || '';
-    if (!/^1[3-9]\d{9}$/.test(phone)) {
-      wx.showToast({ title: '请输入正确的手机号', icon: 'none' });
-      return;
-    }
-    if (password.length < 6) {
-      wx.showToast({ title: '密码至少 6 位', icon: 'none' });
-      return;
-    }
+  // 登录密码校验：6-32 位（与系统默认密码 888888 及后端策略保持一致）
+  _validatePassword(password) {
+    if (!password) return '请输入密码';
+    if (password.length < 6) return '密码长度不能少于6位';
+    if (password.length > 32) return '密码长度不能超过32位';
+    return null;
+  },
 
-    this.setData({ loading: true });
+  _doLogin(user, isNewUser) {
+    app.globalData.userInfo = user;
+    LocalStore.saveCurrentUser(user);
 
-    this._callLogin({
-      action: 'phoneLogin',
-      phone: phone,
-      password: password
-    }).then(res => {
-      this.setData({ loading: false });
-      if (res.success) {
-        this._onLoginSuccess(res);
-      } else if (res.code === 'USER_NOT_FOUND') {
-        // 该手机号没注册过，弹窗问用户要不要用这个手机号注册
-        this._confirmPhoneRegister(phone, password);
-      } else {
-        wx.showToast({ title: res.message || '登录失败', icon: 'none' });
-      }
-    }).catch(err => {
-      this.setData({ loading: false });
-      console.error('[Login] 手机号登录失败', err);
-      wx.showToast({ title: '登录失败，请重试', icon: 'none' });
+    wx.showToast({
+      title: '登录成功',
+      icon: 'success',
+      duration: 1000,
     });
-  },
 
-  // 手机号未注册时的"是否注册"二次确认
-  _confirmPhoneRegister(phone, password) {
-    wx.showModal({
-      title: '该手机号未注册',
-      content: '是否使用该手机号注册新账号？注册后可以用手机号+密码登录。',
-      confirmText: '注册并登录',
-      cancelText: '取消',
-      success: (modalRes) => {
-        if (modalRes.confirm) {
-          this._doPhoneRegister(phone, password);
-        }
-      }
-    });
-  },
-
-  _doPhoneRegister(phone, password) {
-    this.setData({ loading: true });
-    this._callLogin({
-      action: 'phoneRegister',
-      phone: phone,
-      password: password,
-      // phoneRegister action 内部处理：优先复用当前 openid；没有 openid 时（极少见）就当成纯手机号账号
-      // 此处用云函数 context 自动注入的 openid
-    }).then(res => {
-      this.setData({ loading: false });
-      if (res.success) {
-        wx.showToast({ title: '注册成功', icon: 'success' });
-        this._onLoginSuccess(res);
-      } else {
-        wx.showToast({ title: res.message || '注册失败', icon: 'none' });
-      }
-    }).catch(err => {
-      this.setData({ loading: false });
-      console.error('[Login] 注册失败', err);
-      wx.showToast({ title: '注册失败，请重试', icon: 'none' });
-    });
-  },
-
-  // 走 login 云函数（云端），或演示模式走 mock
-  _callLogin(data) {
-    // 演示模式：直接走 mock 流程（保证开发时不依赖云）
-    if (app.globalData.isDemoMode) {
-      return this._mockLogin(data);
-    }
-    return new Promise((resolve, reject) => {
-      wx.cloud.callFunction({
-        name: 'login',
-        data: data
-      }).then(res => resolve(res.result)).catch(reject);
-    });
-  },
-
-  // 演示模式下的 mock 登录
-  _mockLogin(data) {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        if (data.action === 'wechat') {
-          app.globalData.userInfo = {
-            openid: 'mock_user_001',
-            phone: '',
-            nickname: '张三（超管）',
-            avatar: '',
-            hasPhone: false,
-            hasPassword: false
-          };
-          resolve({ success: true, isNewUser: false, userInfo: app.globalData.userInfo });
-        } else if (data.action === 'phoneLogin') {
-          // mock 模式只允许 13800000001 / 密码 123456
-          if (data.phone === '13800000001' && data.password === '123456') {
-            app.globalData.userInfo = {
-              openid: 'mock_user_001',
-              phone: data.phone,
-              nickname: '张三（超管）',
-              avatar: '',
-              hasPhone: true,
-              hasPassword: true
-            };
-            resolve({ success: true, isNewUser: false, userInfo: app.globalData.userInfo });
-          } else if (data.phone === '13800000002' && data.password === '123456') {
-            app.globalData.userInfo = {
-              openid: 'mock_user_002',
-              phone: data.phone,
-              nickname: '李四',
-              avatar: '',
-              hasPhone: true,
-              hasPassword: true
-            };
-            resolve({ success: true, isNewUser: false, userInfo: app.globalData.userInfo });
-          } else if (data.phone === '13800000003' && data.password === '123456') {
-            app.globalData.userInfo = {
-              openid: 'mock_user_003',
-              phone: data.phone,
-              nickname: '王五',
-              avatar: '',
-              hasPhone: true,
-              hasPassword: true
-            };
-            resolve({ success: true, isNewUser: false, userInfo: app.globalData.userInfo });
-          } else {
-            // 手机号没注册过
-            resolve({ success: false, code: 'USER_NOT_FOUND', message: '该手机号未注册' });
-          }
-        } else if (data.action === 'phoneRegister') {
-          // mock 注册：直接绑到 mock_user_001
-          app.globalData.userInfo = {
-            openid: 'mock_user_001',
-            phone: data.phone,
-            nickname: '张三（超管）',
-            avatar: '',
-            hasPhone: true,
-            hasPassword: true
-          };
-          resolve({ success: true, isNewUser: false, userInfo: app.globalData.userInfo });
-        } else {
-          resolve({ success: false, message: '未知 action: ' + data.action });
-        }
-      }, 300);
-    });
-  },
-
-  // 登录成功后的统一处理
-  _onLoginSuccess(res) {
-    const userInfo = res.userInfo;
-    app.globalData.userInfo = userInfo;
-    app.globalData.isNewUser = res.isNewUser;
-
-    // 同步设备/规则配置
-    app.fetchUserConfig().then(configRes => {
-      if (configRes.success && configRes.data) {
-        if (configRes.data.devices) {
-          app.globalData.devices = configRes.data.devices;
-        }
-        if (configRes.data.rules) {
-          app.globalData.rules = configRes.data.rules;
-        }
-        app.saveLocalConfig();
-      }
-    }).catch(() => {});
-
-    wx.showToast({ title: '登录成功', icon: 'success' });
+    // 普通登录入口一律进用户端；管理员需从「管理员控制台」独立入口进
     setTimeout(() => {
-      if (res.isNewUser) {
-        wx.navigateTo({ url: '/pages/guide/guide' });
+      if (isNewUser) {
+        wx.reLaunch({ url: '/pages/guide/guide' });
       } else {
-        wx.switchTab({ url: '/pages/index/index' });
+        wx.reLaunch({ url: '/pages/index/index' });
       }
     }, 800);
   },
 
-  onAgreementChange() {
-    this.setData({ agreed: !this.data.agreed });
-  },
-
-  onAgreementTap() {
-    wx.showModal({
-      title: '用户协议',
-      content: '本小程序用于智能设备配置、状态查看和远程控制。使用前请确认你有权管理相关设备。',
-      showCancel: false
+  // 云函数统一调用封装（带环境就绪检查）
+  _callLogin(action, payload) {
+    return new Promise((resolve, reject) => {
+      if (!app.globalData.cloudReady) {
+        reject(new Error('请先开通云开发环境'));
+        return;
+      }
+      wx.cloud.callFunction({
+        name: 'login',
+        data: Object.assign({ action }, payload || {})
+      }).then(res => resolve(res.result))
+        .catch(err => reject(err));
     });
   },
 
-  onPrivacyTap() {
+  onWechatLogin() {
+    this.setData({ isLoggingIn: true, error: '' });
+    this._callLogin('wechat').then(result => {
+      this.setData({ isLoggingIn: false });
+      if (result && result.success) {
+        this._doLogin(result.userInfo, result.isNewUser);
+      } else {
+        this.setData({ error: (result && result.message) || '微信登录失败' });
+      }
+    }).catch(err => {
+      this.setData({ isLoggingIn: false });
+      console.error('[Login] 微信登录失败', err);
+      this.setData({ error: '微信登录失败，请检查网络后重试' });
+    });
+  },
+
+  // 微信一键登录（带 getPhoneNumber 授权）
+  // 用户拒绝授权时自动降级为静默登录（无手机号）
+  onGetPhoneNumber(e) {
+    this.setData({ isLoggingIn: true, error: '' });
+
+    // 用户拒绝授权 → 降级为静默登录
+    if (e.detail.errMsg && e.detail.errMsg.indexOf('fail') !== -1) {
+      console.log('[Login] 用户拒绝授权手机号，降级为静默登录');
+      this.onWechatLogin(); // 复用静默登录逻辑
+      return;
+    }
+
+    const code = e.detail.code;
+    if (!code) {
+      console.log('[Login] 未获取到授权 code，降级为静默登录');
+      this.onWechatLogin();
+      return;
+    }
+
+    // 带手机号授权的微信登录
+    if (!app.globalData.cloudReady) {
+      this.setData({ isLoggingIn: false, error: '请先开通云开发环境' });
+      return;
+    }
+
+    wx.cloud.callFunction({
+      name: 'login',
+      data: { action: 'wechat', getPhone: true, code: code }
+    }).then(res => {
+      this.setData({ isLoggingIn: false });
+      if (res.result && res.result.success) {
+        this._doLogin(res.result.userInfo, res.result.isNewUser);
+      } else {
+        this.setData({ error: (res.result && res.result.message) || '微信登录失败' });
+      }
+    }).catch(err => {
+      this.setData({ isLoggingIn: false });
+      console.error('[Login] 微信登录(带手机号)失败，降级', err);
+      // 云函数异常时降级为静默登录
+      this.onWechatLogin();
+    });
+  },
+
+  // 手机号 + 密码登录（接云函数）
+  onMobileLogin() {
+    const { phone, password } = this.data;
+
+    const phoneErr = this._validatePhone(phone);
+    if (phoneErr) { this.setData({ error: phoneErr }); return; }
+
+    const pwdErr = this._validatePassword(password);
+    if (pwdErr) { this.setData({ error: pwdErr }); return; }
+
+    this.setData({ isLoggingIn: true, error: '' });
+
+    this._callLogin('phoneLogin', { phone, password }).then(result => {
+      this.setData({ isLoggingIn: false });
+      if (result && result.success) {
+        this._doLogin(result.userInfo, false);
+      } else {
+        this.setData({ error: (result && result.message) || '登录失败' });
+      }
+    }).catch(err => {
+      this.setData({ isLoggingIn: false });
+      console.error('[Login] 手机号登录失败', err);
+      this.setData({ error: '登录失败，请检查网络后重试' });
+    });
+  },
+
+  // ---- 管理员入口：跳转到独立登录页 ----
+
+  onGoAdminLogin() {
+    wx.navigateTo({ url: '/pages/admin-login/admin-login' });
+  },
+
+  onShowPrivacy() {
     wx.showModal({
       title: '隐私政策',
-      content: '本小程序会使用微信云开发获取用户 openid 和手机号信息（仅在你主动登录时），并保存你的设备配置和规则配置，用于提供设备管理服务。',
-      showCancel: false
+      content: '我们重视您的隐私保护。本应用仅收集必要的信息以提供服务：\n\n• 登录信息：用于身份验证和账户安全\n• 设备数据：用于远程控制您的设备\n• 使用日志：用于改进服务体验\n\n所有数据均经过加密传输和存储，不会未经授权向第三方共享。\n\n您使用本应用即表示同意本隐私政策。',
+      showCancel: false,
+      confirmText: '我已了解',
     });
-  }
+  },
+
+  onShowTerms() {
+    wx.showModal({
+      title: '用户协议',
+      content: '欢迎使用Yimo智控中心。使用本服务即表示您同意以下条款：\n\n1. 本服务仅供合法用途，禁止违规操作\n2. 您对账户安全负有责任，请妥善保管密码\n3. 我们保留在必要时暂停或终止服务的权利\n4. 服务可能因网络、设备等因素存在短暂延迟\n5. 最终解释权归服务提供方所有',
+      showCancel: false,
+      confirmText: '我已了解',
+    });
+  },
 });

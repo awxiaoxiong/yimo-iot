@@ -1,0 +1,16 @@
+{
+  "name": "yimo-bridge",
+  "version": "1.1.0",
+  "description": "Yimo智控 自建桥接服务：微信云函数 <-> MQTT 设备（支持 JSON 协议和 Modbus RTU）",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "sim": "node tools/device-simulator.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "mqtt": "^5.3.0",
+    "wx-server-sdk": "^2.6.3",
+    "modbus-serial": "^8.0.10"
+  }
+}

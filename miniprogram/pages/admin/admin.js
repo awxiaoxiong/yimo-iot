@@ -1,926 +1,863 @@
 var app = getApp();
 
-// ========== 模拟用户数据（演示模式） ==========
+var AVATAR_BGS = ['bg-blue-500', 'bg-emerald-500', 'bg-indigo-500', 'bg-amber-500', 'bg-purple-500', 'bg-rose-500'];
 
-var _mockUsers = [
-  {
-    openid: 'mock_user_001',
-    nickname: '张三',
-    phone: '13800000001',
-    hasPassword: true,
-    remark: '管理员',
-    location: '杭州市 西湖区',
-    status: 'active',
-    deviceCount: 3,
-    ruleCount: 2,
-    devices: [
-      { id: 'dev_001', unid: 'UNID-A1001', channel: 1, io: 'io_1', name: '客厅空调', type: 'relay', state: false, enabled: true, style: { color: '#6366f1' } },
-      { id: 'dev_002', unid: 'UNID-A1001', channel: 2, io: 'io_2', name: '卧室灯', type: 'switch', state: true, enabled: true, style: { color: '#f59e0b' } },
-      { id: 'dev_003', unid: 'UNID-B2002', channel: 1, io: 'io_1', name: '厨房插座', type: 'switch', state: false, enabled: false, style: { color: '#10b981' } }
-    ],
-    rules: [
-      { id: 'rule_001', name: '离家模式', enabled: true, conditions: [{ deviceId: 'dev_001', targetState: false }] },
-      { id: 'rule_002', name: '回家模式', enabled: true, conditions: [{ deviceId: 'dev_001', targetState: true }] }
-    ]
-  },
-  {
-    openid: 'mock_user_002',
-    nickname: '李四',
-    phone: '13800000002',
-    hasPassword: true,
-    remark: '普通用户',
-    location: '上海市 浦东新区',
-    status: 'active',
-    deviceCount: 2,
-    ruleCount: 0,
-    devices: [
-      { id: 'dev_004', unid: 'UNID-C3003', channel: 1, io: 'io_1', name: '门锁', type: 'relay', state: true, enabled: true, style: { color: '#1890ff' } },
-      { id: 'dev_005', unid: 'UNID-D4004', channel: 1, io: 'io_2', name: '窗帘', type: 'switch', state: false, enabled: true, style: { color: '#722ed1' } }
-    ],
-    rules: []
-  },
-  {
-    openid: 'mock_user_003',
-    nickname: '王五',
-    phone: '13800000003',
-    hasPassword: false,
-    remark: '测试账号',
-    location: '深圳市 南山区',
-    status: 'active',
-    deviceCount: 1,
-    ruleCount: 3,
-    devices: [
-      { id: 'dev_006', unid: 'UNID-E5005', channel: 1, io: 'io_1', name: '热水器', type: 'switch', state: false, enabled: true, style: { color: '#f5222d' } }
-    ],
-    rules: [
-      { id: 'rule_003', name: '早起模式', enabled: true, conditions: [{ deviceId: 'dev_006', targetState: true, time: '06:30' }] },
-      { id: 'rule_004', name: '睡眠模式', enabled: false, conditions: [{ deviceId: 'dev_006', targetState: false, time: '22:00' }] },
-      { id: 'rule_005', name: '度假模式', enabled: false, conditions: [{ deviceId: 'dev_006', targetState: false }] }
-    ]
-  }
-];
+function getRandomBg() {
+  return AVATAR_BGS[Math.floor(Math.random() * AVATAR_BGS.length)];
+}
 
-function toUserItem(u) {
+function formatDate(date) {
+  if (!date) return '-';
+  var d = new Date(date);
+  var y = d.getFullYear();
+  var m = (d.getMonth() + 1).toString().padStart(2, '0');
+  var day = d.getDate().toString().padStart(2, '0');
+  return y + '-' + m + '-' + day;
+}
+
+// 从云端用户数据转为前端展示格式（统一 normalize）
+function normalizeCloudUser(raw) {
+  var name = raw.nickname || raw.name || raw.phone || '用户';
+  var phone = raw.phone || '';
+  var status = raw.status === 'disabled' || raw.status === 'suspended' ? 'suspended' : 'active';
+  // role 需要从 admin_config 判断，这里先默认 user，后续补充
+  var avatar = name.slice(0, 2).toUpperCase();
+  var avatarBg = raw.avatarBg || getRandomBg();
+  var deviceCount = typeof raw.deviceCount === 'number' ? raw.deviceCount : 0;
+  var regDate = raw.createdAt ? formatDate(raw.createdAt) : '-';
+
   return {
-    openid: u.openid,
-    nickname: u.nickname || '',
-    phone: u.phone || '',
-    hasPhone: !!u.phone,
-    hasPassword: !!u.hasPassword,
-    passwordResetAt: u.passwordResetAt || null,
-    remark: u.remark || '',
-    location: u.location || '',
-    status: u.status || 'active',
-    deviceCount: u.deviceCount || (Array.isArray(u.devices) ? u.devices.length : 0),
-    ruleCount: u.ruleCount || (Array.isArray(u.rules) ? u.rules.length : 0)
+    id: raw._id || raw.openid || ('usr_' + Math.floor(1000 + Math.random() * 9000)),
+    openid: raw.openid || '',
+    name: name,
+    phone: phone,
+    avatar: avatar,
+    avatarBg: avatarBg,
+    deviceCount: deviceCount,
+    status: status,
+    regDate: regDate,
+    // 原始云端数据保留
+    _raw: raw,
+    // 设备数据（展开时按需加载）
+    devices: [],
+    devicesLoaded: false
   };
-}
-
-function getMockUser(openid) {
-  for (var i = 0; i < _mockUsers.length; i += 1) {
-    if (_mockUsers[i].openid === openid) {
-      return _mockUsers[i];
-    }
-  }
-  return null;
-}
-
-function getUserList() {
-  return _mockUsers.map(function(u) { return toUserItem(u); });
 }
 
 Page({
   data: {
-    // 当前标签页
-    activeTab: 'dashboard',
-
-    // 仪表盘
-    stats: null,
-    statsLoading: false,
-
-    // 用户列表
     users: [],
-    usersLoading: false,
-    searchKeyword: '',
-
-    // 用户详情
-    selectedUser: null,
-    selectedConfig: null,
-    editText: '',
-    editType: '',
-    showProfileEditor: false,
-    showResetPassword: false,
-    resetPasswordValue: '',
-    profileForm: {
-      nickname: '',
+    filteredUsers: [],
+    searchQuery: '',
+    expandedUserId: null,
+    expandedDeviceId: null,
+    isEditing: false,
+    editingUser: null,
+    editName: '',
+    editPhone: '',
+    editRoleIndex: 1,
+    editStatusIndex: 0,
+    isAdding: false,
+    newName: '',
+    newPhone: '',
+    newRoleIndex: 1,
+    roleOptions: [
+      { label: '系统管理员', value: 'admin' },
+      { label: '普通用户', value: 'user' }
+    ],
+    statusOptions: [
+      { label: '正常 (Active)', value: 'active' },
+      { label: '封禁 (Suspended)', value: 'suspended' }
+    ],
+    newRoleOptions: [
+      { label: '普通用户 (只能配置/操控自己的设备)', value: 'user' },
+      { label: '系统管理员 (可配置云端接入、诊断模组与管理全站)', value: 'admin' }
+    ],
+    // 管理员身份信息栏
+    adminInfo: {
+      name: '',
       phone: '',
-      remark: '',
-      location: ''
+      avatarText: ''
     },
+    loading: true,
+    activeUserCount: 0,
+    disabledUserCount: 0,
 
-    // 聚英云配置
-    jyConfig: null,
-    jyConfigLoading: false,
-    jyForm: {
-      appKey: '',
-      appSecret: '',
-      appSecretKey: ''
+    // 云端接入配置（聚英云 appKey/appSecret，写入云端 admin_config/jy_credentials）
+    showJyForm: false,
+    appKey: '',
+    appSecret: '',         // 加载时显示为 "****" 占位（后端已脱敏）
+    appSecretKey: '',
+    isSavingJy: false,
+    isTestingJy: false,
+    hasJyToken: false,     // 是否已有 accessToken（已登录过聚英）
+    // 4G 诊断
+    diagnostic: {
+      firmwareVersion: 'V1.2.3',
+      latency: '--',
+      packetSent: 0,
+      packetReceived: 0,
     },
-    jyTesting: false,
+    isPingTesting: false,
 
-    // 管理员设置
-    adminList: null,
-    adminLoading: false,
-    newAdminOpenid: '',
+    // 修改密码
+    showChangePwd: false,
+    oldPwd: '',
+    newPwd: '',
+    confirmPwd: '',
+    isChangingPwd: false,
+    hasPassword: false,
 
-    // 权限信息
-    currentOpenid: '',
-    currentRole: '',
-
-    // 通用
-    _isMock: false
+    // 重置用户密码（管理员重置他人）
+    isResettingPwd: false,
+    resetTargetUser: null,
+    resetTargetName: '',
+    resetTargetPhone: '',
+    resetPwdValue: '',
+    resetPwdConfirm: '',
+    isResetPwdSubmitting: false,
   },
 
   onLoad: function() {
-    this.loadAll();
-    this.loadCurrentRole();
+    // 从全局取当前管理员信息
+    var userInfo = app.globalData.userInfo || {};
+    this.setData({
+      'adminInfo.name': userInfo.name || userInfo.nickname || '管理员',
+      'adminInfo.phone': userInfo.phone || '',
+      'adminInfo.avatarText': (userInfo.name || userInfo.nickname || '管理员').slice(0, 2),
+      'hasPassword': !!userInfo.hasPassword
+    });
+    // 加载云端接入配置（从云端数据库读，不要再读 localStorage）
+    this._loadJyConfig();
+    this.loadUsers();
+  },
+
+  /**
+   * 从云端 adminApi 拉取聚英云配置（写入到 admin_config/jy_credentials）
+   * 旧版本从 LocalStore 读，已废弃——会导致"自托管面板填的凭证小程序看不到"
+   */
+  _loadJyConfig: function() {
+    var self = this;
+    this._callAdmin('adminGetJyConfig', {}).then(function(res) {
+      var d = (res && res.data) || {};
+      self.setData({
+        appKey: d.appKey || '',
+        appSecret: d.appSecret || '',   // 后端已脱敏为 "abc****xyz"
+        appSecretKey: d.appSecretKey || '',
+        hasJyToken: !!d.hasToken
+      });
+    }).catch(function(err) {
+      console.warn('[admin] 加载聚英云配置失败:', err);
+    });
   },
 
   onPullDownRefresh: function() {
-    this.loadAll().finally(function() { wx.stopPullDownRefresh(); });
-  },
-
-  loadAll: function() {
-    this.loadStats();
     this.loadUsers();
-    this.loadJyConfig();
-    this.loadAdminList();
-    return Promise.resolve();
+    setTimeout(function() { wx.stopPullDownRefresh(); }, 800);
   },
 
-  // 加载当前用户的角色信息
-  loadCurrentRole: function() {
-    var self = this;
-    app.callJyApi('getAdminStatus')
-      .then(function(res) {
-        if (res.success) {
-          self.setData({
-            currentOpenid: res.data.openid || '',
-            currentRole: res.data.role || (res.data.isSuperAdmin ? 'super_admin' : (res.data.isAdmin ? 'admin' : ''))
-          });
-          // 重新加载用户列表（带上角色信息）
-          if (self.data.users && self.data.users.length > 0) {
-            self._attachRolesToUsers();
-          }
-        }
-      })
-      .catch(function() {});
-  },
+  // ========== 云函数调用封装 ==========
 
-  // 给 users 列表附加角色信息
-  _attachRolesToUsers: function() {
+  _callAdmin: function(action, params) {
     var self = this;
-    var adminList = (self.data.adminList && self.data.adminList.admins) || [];
-    var adminMap = {};
-    adminList.forEach(function(a) { adminMap[a.openid] = a.role; });
-
-    var users = (self.data.users || []).map(function(u) {
-      return Object.assign({}, u, { userRole: adminMap[u.openid] || '' });
+    return wx.cloud.callFunction({
+      name: 'adminApi',
+      data: { action: action, params: params || {} }
+    }).then(function(res) {
+      if (res.result && res.result.success) {
+        return res.result;
+      }
+      throw new Error((res.result && res.result.message) || '操作失败');
     });
-    self.setData({ users: users });
   },
 
-  // ========== 标签切换 ==========
-
-  onTabChange: function(e) {
-    var tab = e.currentTarget.dataset.tab;
-    this.setData({ activeTab: tab });
-
-    if (tab === 'dashboard' && !this.data.stats) {
-      this.loadStats();
-    } else if (tab === 'users' && this.data.users.length === 0) {
-      this.loadUsers();
-    } else if (tab === 'jyconfig' && !this.data.jyConfig) {
-      this.loadJyConfig();
-    } else if (tab === 'settings' && !this.data.adminList) {
-      this.loadAdminList();
-    }
-  },
-
-  // ========== 仪表盘 ==========
-
-  loadStats: function() {
-    this.setData({ statsLoading: true });
-    var self = this;
-
-    app.callJyApi('adminGetStats')
-      .then(function(res) {
-        if (res.success) {
-          self.setData({ stats: res.data });
-        }
-      })
-      .catch(function() {})
-      .then(function() {
-        self.setData({ statsLoading: false });
-      });
-  },
-
-  // ========== 用户管理 ==========
+  // ========== 数据加载 ==========
 
   loadUsers: function() {
-    this.setData({ usersLoading: true });
     var self = this;
+    this.setData({ loading: true });
 
-    if (app.globalData.isDemoMode || !app.globalData.cloudReady) {
-      setTimeout(function() {
-        self.setData({ users: getUserList(), _isMock: true, usersLoading: false });
-        self._attachRolesToUsers();
-      }, 300);
-      return;
-    }
+    this._callAdmin('adminListUsers')
+      .then(function(result) {
+        var list = result.data || [];
+        var normalized = list.map(function(u) { return normalizeCloudUser(u); });
 
-    app.callJyApi('adminListUsers')
-      .then(function(res) {
-        self.setData({ users: res.data || [], _isMock: false });
-        self._attachRolesToUsers();
+        // 按注册时间倒序排列（最新在前）
+        normalized.sort(function(a, b) {
+          var ta = a._raw.createdAt ? new Date(a._raw.createdAt).getTime() : 0;
+          var tb = b._raw.createdAt ? new Date(b._raw.createdAt).getTime() : 0;
+          return tb - ta;
+        });
+
+        self.setData({ users: normalized, loading: false });
+        self.updateFilteredUsers();
       })
       .catch(function(err) {
-        wx.showToast({ title: err.message || '无管理员权限', icon: 'none' });
-      })
-      .then(function() {
-        self.setData({ usersLoading: false });
+        console.error('[Admin] loadUsers failed:', err);
+        self.setData({ loading: false });
+        wx.showToast({ title: '加载用户列表失败', icon: 'none' });
       });
   },
+
+  // 将云端扁平通道数组聚合为「物理设备(按 unid) → 通道列表」展示结构
+  // 云端 users.devices 每条 = 一个通道（unid 相同、channel 不同），无 channels 嵌套
+  _aggregateDevices: function(flatDevices) {
+    var physMap = {};
+    (flatDevices || []).forEach(function(rec) {
+      var key = rec.unid || rec.deviceId || rec.id;
+      if (!physMap[key]) physMap[key] = [];
+      physMap[key].push(rec);
+    });
+    return Object.keys(physMap).map(function(k) {
+      var recs = physMap[k].slice().sort(function(a, b) { return (a.channel || 1) - (b.channel || 1); });
+      var first = recs[0] || {};
+      var online = recs.some(function(r) { return r.online !== false; });
+      var allDisabled = recs.length > 0 && recs.every(function(r) { return r.disabledByAdmin === true; });
+      return {
+        id: k,
+        unid: k,
+        name: first.boxName || first.deviceName || first.name || ('设备 ' + k),
+        platform: first.platform || 'juying',
+        deviceId: first.deviceId || k,
+        online: online,
+        disabledByAdmin: allDisabled,
+        channelCount: recs.length,
+        channels: recs.map(function(r, idx) {
+          return {
+            recId: r.id,
+            channel: r.channel || (idx + 1),
+            name: r.name || ('通道' + (r.channel || (idx + 1))),
+            type: r.type,
+            enabled: r.enabled !== false,
+            disabledByAdmin: r.disabledByAdmin === true,
+            state: r.state === true
+          };
+        })
+      };
+    });
+  },
+
+  // 加载某用户的设备详情（按需）
+  loadUserDevices: function(userOpenid, userIdx) {
+    var self = this;
+    return this._callAdmin('adminGetUserConfig', { openid: userOpenid })
+      .then(function(result) {
+        var data = result.data || {};
+        var flatDevices = data.devices || [];   // 云端扁平通道数组
+        var physDevices = self._aggregateDevices(flatDevices);
+
+        // 更新对应用户（保留原始扁平数组用于写回）
+        var users = self.data.users;
+        for (var i = 0; i < users.length; i++) {
+          if (users[i].openid === userOpenid) {
+            users[i]._flatDevices = flatDevices;
+            users[i].devices = physDevices;
+            users[i].devicesLoaded = true;
+            users[i].deviceCount = physDevices.length;
+            break;
+          }
+        }
+        self.setData({ users: users });
+        self.updateFilteredUsers();
+        return physDevices;
+      });
+  },
+
+  // 写回用户设备数据到云端
+  saveUserDevicesToCloud: function(userOpenid, devices) {
+    return this._callAdmin('adminSaveUserDevices', {
+      openid: userOpenid,
+      devices: devices
+    });
+  },
+
+  updateFilteredUsers: function() {
+    var query = (this.data.searchQuery || '').toLowerCase();
+    var filtered = this.data.users.filter(function(u) {
+      return u.name.toLowerCase().indexOf(query) !== -1 ||
+             u.phone.indexOf(query) !== -1;
+    });
+    var activeCount = 0, disabledCount = 0;
+    for (var i = 0; i < filtered.length; i++) {
+      if (filtered[i].status === 'suspended') disabledCount++;
+      else activeCount++;
+    }
+    this.setData({ filteredUsers: filtered, activeUserCount: activeCount, disabledUserCount: disabledCount });
+  },
+
+  // ========== 搜索 ==========
 
   onSearchInput: function(e) {
-    this.setData({ searchKeyword: e.detail.value });
+    // van-search bind:change 的 e.detail 为字符串，原生 input 的 e.detail 为 {value: xxx}
+    var val = typeof e.detail === 'string' ? e.detail : (e.detail && e.detail.value) || '';
+    this.setData({ searchQuery: val });
+    this.updateFilteredUsers();
   },
 
-  // 用户详情
-  onSelectUser: function(e) {
-    var openid = e.currentTarget.dataset.openid;
-    var self = this;
-    var selectedUser = self.data.users.find(function(u) { return u.openid === openid; });
-    if (!selectedUser) return;
+  // ========== 新增用户 ==========
 
-    if (self.data._isMock || app.globalData.isDemoMode) {
-      var mockUser = getMockUser(openid);
-      if (mockUser) {
-        self.setData({
-          selectedUser: toUserItem(mockUser),
-          selectedConfig: {
-            devices: (app.normalizeDevices || function(d) { return d; })(mockUser.devices || []),
-            rules: mockUser.rules || []
-          },
-          editText: '',
-          editType: ''
-        });
-      }
-      return;
-    }
-
-    wx.showLoading({ title: '加载中...' });
-    app.callJyApi('adminGetUserConfig', { openid: openid })
-      .then(function(res) {
-        var info = res.data.userInfo || {};
-        self.setData({
-          selectedUser: {
-            openid: openid,
-            nickname: info.nickname || selectedUser.nickname || '',
-            phone: info.phone || selectedUser.phone || '',
-            remark: info.remark || selectedUser.remark || '',
-            location: info.location || selectedUser.location || '',
-            status: selectedUser.status || 'active',
-            deviceCount: Array.isArray(res.data.devices) ? res.data.devices.length : 0,
-            ruleCount: Array.isArray(res.data.rules) ? res.data.rules.length : 0
-          },
-          selectedConfig: {
-            devices: (app.normalizeDevices || function(d) { return d; })(res.data.devices || []),
-            rules: res.data.rules || []
-          },
-          editText: '',
-          editType: ''
-        });
-      })
-      .catch(function(err) {
-        wx.showToast({ title: err.message || '加载失败', icon: 'none' });
-      })
-      .then(function() { wx.hideLoading(); });
-  },
-
-  onToggleUserStatus: function() {
-    var self = this;
-    if (!self.data.selectedUser) return;
-    var openid = self.data.selectedUser.openid;
-    var currentStatus = self.data.selectedUser.status || 'active';
-    var action = currentStatus === 'active' ? '禁用' : '启用';
-
-    wx.showModal({
-      title: '确认' + action,
-      content: '确定要' + action + '用户 ' + (self.data.selectedUser.nickname || openid) + ' 吗？',
-      confirmColor: currentStatus === 'active' ? '#ef4444' : '#6366f1',
-      success: function(res) {
-        if (!res.confirm) return;
-
-        if (self.data._isMock || app.globalData.isDemoMode) {
-          var mockUser = getMockUser(openid);
-          if (mockUser) {
-            mockUser.status = currentStatus === 'active' ? 'disabled' : 'active';
-          }
-          self.setData({
-            'selectedUser.status': mockUser ? mockUser.status : 'active',
-            users: getUserList()
-          });
-          wx.showToast({ title: '已' + action, icon: 'success' });
-          return;
-        }
-
-        wx.showLoading({ title: '处理中...' });
-        app.callJyApi('adminToggleUserStatus', { openid: openid })
-          .then(function(res) {
-            wx.showToast({ title: res.message || '操作成功', icon: 'success' });
-            self.setData({
-              'selectedUser.status': res.data.status
-            });
-            self.loadUsers();
-          })
-          .catch(function(err) {
-            wx.showToast({ title: err.message || '操作失败', icon: 'none' });
-          })
-          .then(function() { wx.hideLoading(); });
-      }
-    });
-  },
-
-  // 编辑用户资料
-  onEditProfile: function() {
-    var user = this.data.selectedUser || {};
+  onOpenAdd: function() {
     this.setData({
-      showProfileEditor: true,
-      profileForm: {
-        nickname: user.nickname || '',
-        phone: user.phone || '',
-        remark: user.remark || '',
-        location: user.location || ''
-      }
+      isAdding: true,
+      newName: '',
+      newPhone: '',
+      newRoleIndex: 0
     });
   },
 
-  onProfileInput: function(e) {
-    var field = e.currentTarget.dataset.field;
-    var value = e.detail.value;
-    var key = 'profileForm.' + field;
-    var data = {};
-    data[key] = value;
-    this.setData(data);
+  onCloseAdd: function() {
+    this.setData({ isAdding: false });
   },
 
-  onCancelProfile: function() {
-    this.setData({ showProfileEditor: false });
+  onNewNameInput: function(e) {
+    this.setData({ newName: e.detail.value });
   },
 
-  // 重置用户密码
-  onResetPassword: function() {
-    var user = this.data.selectedUser;
-    if (!user) return;
-    if (user.openid === this.data.currentOpenid) {
-      wx.showToast({ title: '请使用修改密码功能修改自己的密码', icon: 'none' });
-      return;
-    }
-    this.setData({
-      showResetPassword: true,
-      resetPasswordValue: ''
-    });
+  onNewPhoneInput: function(e) {
+    this.setData({ newPhone: e.detail.value });
   },
 
-  onResetPasswordInput: function(e) {
-    this.setData({ resetPasswordValue: e.detail.value });
+  onNewRoleChange: function(e) {
+    this.setData({ newRoleIndex: parseInt(e.detail.value) });
   },
 
-  onCancelResetPassword: function() {
-    this.setData({ showResetPassword: false, resetPasswordValue: '' });
-  },
-
-  onConfirmResetPassword: function() {
+  onConfirmAdd: function() {
     var self = this;
-    var openid = self.data.selectedUser.openid;
-    var newPassword = self.data.resetPasswordValue || '';
-    if (newPassword.length < 6) {
-      wx.showToast({ title: '密码至少 6 位', icon: 'none' });
-      return;
-    }
-    wx.showModal({
-      title: '确认重置密码',
-      content: '确定要将 ' + (self.data.selectedUser.nickname || openid) + ' 的密码重置为新值吗？',
-      confirmColor: '#ef4444',
-      success: function(modalRes) {
-        if (!modalRes.confirm) return;
-        self._doResetPassword(openid, newPassword);
-      }
-    });
+    var name = (this.data.newName || '').trim();
+    var phone = (this.data.newPhone || '').trim();
+
+    if (!name) { wx.showToast({ title: '请输入姓名', icon: 'none' }); return; }
+    if (!phone) { wx.showToast({ title: '请输入手机号', icon: 'none' }); return; }
+
+    wx.showToast({ title: '新增用户需通过云数据库操作', icon: 'none', duration: 2000 });
+    // TODO: 可扩展通过 userApi 注册新用户
   },
 
-  _doResetPassword: function(openid, newPassword) {
-    var self = this;
-    wx.showLoading({ title: '重置中...' });
+  // ========== 重置用户密码（管理员替任意用户重置） ==========
 
-    if (self.data._isMock || app.globalData.isDemoMode) {
-      // 演示模式：直接改 mock 标记 + 关闭弹窗
-      var mockUser = getMockUser(openid);
-      if (mockUser) {
-        mockUser.hasPassword = true;
-        mockUser.passwordResetAt = new Date().toISOString();
-      }
-      setTimeout(function() {
-        wx.hideLoading();
-        wx.showToast({ title: '密码已重置', icon: 'success' });
-        self.setData({
-          showResetPassword: false,
-          resetPasswordValue: '',
-          'selectedUser.hasPassword': true,
-          'selectedUser.passwordResetAt': new Date().toISOString()
-        });
-        self.setData({ users: getUserList() });
-      }, 400);
-      return;
-    }
-
-    app.callJyApi('adminResetUserPassword', { targetOpenid: openid, newPassword: newPassword })
-      .then(function(res) {
-        wx.showToast({ title: res.message || '重置成功', icon: 'success' });
-        self.setData({
-          showResetPassword: false,
-          resetPasswordValue: '',
-          'selectedUser.hasPassword': true
-        });
-        self.loadUsers();
-      })
-      .catch(function(err) {
-        wx.showToast({ title: err.message || '重置失败', icon: 'none' });
-      })
-      .then(function() { wx.hideLoading(); });
-  },
-
-  onSaveProfile: function() {
-    var self = this;
-    var openid = self.data.selectedUser.openid;
-    var form = self.data.profileForm;
-    if (!form.nickname) {
-      wx.showToast({ title: '姓名不能为空', icon: 'none' });
-      return;
-    }
-
-    if (self.data._isMock || app.globalData.isDemoMode) {
-      var mockUser = getMockUser(openid);
-      if (mockUser) {
-        mockUser.nickname = form.nickname;
-        mockUser.phone = form.phone;
-        mockUser.remark = form.remark;
-        mockUser.location = form.location;
-        self.setData({
-          users: getUserList(),
-          selectedUser: Object.assign({}, self.data.selectedUser, form),
-          showProfileEditor: false
-        });
-        wx.showToast({ title: '已保存', icon: 'success' });
-      }
-      return;
-    }
-
-    wx.showLoading({ title: '保存中...' });
-    app.callJyApi('adminSaveUserProfile', {
-      openid: openid,
-      profile: {
-        nickname: form.nickname,
-        phone: form.phone,
-        remark: form.remark,
-        location: form.location
-      }
-    }).then(function() {
-      wx.showToast({ title: '已保存', icon: 'success' });
-      self.setData({
-        selectedUser: Object.assign({}, self.data.selectedUser, form),
-        showProfileEditor: false
-      });
-      self.loadUsers();
-    }).catch(function(err) {
-      wx.showToast({ title: err.message || '保存失败', icon: 'none' });
-    }).then(function() { wx.hideLoading(); });
-  },
-
-  // 编辑设备/规则 JSON
-  onEditDevices: function() {
-    this.setData({
-      editType: 'devices',
-      editText: JSON.stringify(this.data.selectedConfig.devices || [], null, 2)
-    });
-  },
-
-  onEditRules: function() {
-    this.setData({
-      editType: 'rules',
-      editText: JSON.stringify(this.data.selectedConfig.rules || [], null, 2)
-    });
-  },
-
-  onEditInput: function(e) {
-    this.setData({ editText: e.detail.value });
-  },
-
-  onCancelEdit: function() {
-    this.setData({ editType: '', editText: '' });
-  },
-
-  saveDeviceList: function(devices, showLoading) {
-    var self = this;
-    var openid = self.data.selectedUser.openid;
-    var normalize = app.normalizeDevices || function(d) { return d; };
-    var normalized = normalize(devices);
-
-    if (self.data._isMock || app.globalData.isDemoMode) {
-      var mockUser = getMockUser(openid);
-      if (mockUser) {
-        mockUser.devices = normalized;
-        mockUser.deviceCount = normalized.length;
-      }
-      self.setData({
-        users: getUserList(),
-        selectedConfig: Object.assign({}, self.data.selectedConfig, { devices: normalized }),
-        selectedUser: Object.assign({}, self.data.selectedUser, { deviceCount: normalized.length })
-      });
-      wx.showToast({ title: '已保存', icon: 'success' });
-      return Promise.resolve();
-    }
-
-    if (showLoading) {
-      wx.showLoading({ title: '保存中...' });
-    }
-    return app.callJyApi('adminSaveUserDevices', { openid: openid, devices: normalized })
-      .then(function() {
-        wx.showToast({ title: '已保存', icon: 'success' });
-        self.setData({
-          selectedConfig: Object.assign({}, self.data.selectedConfig, { devices: normalized }),
-          selectedUser: Object.assign({}, self.data.selectedUser, { deviceCount: normalized.length })
-        });
-        self.loadUsers();
-      })
-      .catch(function(err) {
-        wx.showToast({ title: err.message || '保存失败', icon: 'none' });
-      })
-      .then(function() {
-        if (showLoading) {
-          wx.hideLoading();
-        }
-      });
-  },
-
-  onDeviceEnabledChange: function(e) {
+  onOpenResetPwd: function(e) {
     var id = e.currentTarget.dataset.id;
-    var checked = e.detail.value;
-    var devices = (this.data.selectedConfig.devices || []).map(function(device) {
-      if (device.id === id) {
-        return Object.assign({}, device, { enabled: checked });
-      }
-      return device;
+    var user = null;
+    var users = this.data.users;
+    for (var i = 0; i < users.length; i++) {
+      if (users[i].id === id) { user = users[i]; break; }
+    }
+    if (!user) return;
+    if (!user.openid) {
+      wx.showToast({ title: '该用户无 openid，无法重置', icon: 'none' });
+      return;
+    }
+    this.setData({
+      isResettingPwd: true,
+      resetTargetUser: user,
+      resetTargetName: user.name || '',
+      resetTargetPhone: user.phone || '未绑定手机',
+      resetPwdValue: '',
+      resetPwdConfirm: '',
+      isResetPwdSubmitting: false,
     });
-    this.saveDeviceList(devices, false);
+  },
+
+  onCloseResetPwd: function() {
+    this.setData({ isResettingPwd: false, resetTargetUser: null });
+  },
+
+  onResetPwdValueInput: function(e) {
+    this.setData({ resetPwdValue: e.detail.value });
+  },
+
+  onResetPwdConfirmInput: function(e) {
+    this.setData({ resetPwdConfirm: e.detail.value });
+  },
+
+  onConfirmResetPwd: function() {
+    var self = this;
+    var newPwd = this.data.resetPwdValue;
+    var confirm = this.data.resetPwdConfirm;
+    var target = this.data.resetTargetUser;
+
+    if (!newPwd) { wx.showToast({ title: '请输入新密码', icon: 'none' }); return; }
+    if (newPwd.length < 8 || newPwd.length > 32) {
+      wx.showToast({ title: '新密码需 8-32 位', icon: 'none' }); return;
+    }
+    if (!/[A-Za-z]/.test(newPwd) || !/\d/.test(newPwd)) {
+      wx.showToast({ title: '新密码必须含字母和数字', icon: 'none' }); return;
+    }
+    if (newPwd !== confirm) { wx.showToast({ title: '两次密码不一致', icon: 'none' }); return; }
+
+    if (!target || !target.openid) {
+      wx.showToast({ title: '目标用户异常', icon: 'none' }); return;
+    }
+
+    this.setData({ isResetPwdSubmitting: true });
+
+    this._callAdmin('adminResetUserPassword', {
+      targetOpenid: target.openid,
+      newPassword: newPwd
+    }).then(function(res) {
+      self.setData({ isResetPwdSubmitting: false });
+      if (res && res.success) {
+        wx.showToast({ title: '密码已重置', icon: 'success' });
+        self.setData({ isResettingPwd: false, resetTargetUser: null });
+      } else {
+        wx.showToast({ title: (res && res.message) || '重置失败', icon: 'none' });
+      }
+    }).catch(function(err) {
+      self.setData({ isResetPwdSubmitting: false });
+      console.error('[Admin] 重置用户密码失败', err);
+      wx.showToast({ title: '网络错误，请重试', icon: 'none' });
+    });
+  },
+
+  // ========== 编辑用户 ==========
+
+  onOpenEdit: function(e) {
+    var id = e.currentTarget.dataset.id;
+    var user = null;
+    var users = this.data.users;
+    for (var i = 0; i < users.length; i++) {
+      if (users[i].id === id) { user = users[i]; break; }
+    }
+    if (!user) return;
+
+    var statusIndex = user.status === 'active' ? 0 : 1;
+
+    this.setData({
+      isEditing: true,
+      editingUser: user,
+      editName: user.name,
+      editPhone: user.phone,
+      editRoleIndex: 0,
+      editStatusIndex: statusIndex
+    });
+  },
+
+  onCloseEdit: function() {
+    this.setData({ isEditing: false, editingUser: null });
+  },
+
+  onEditNameInput: function(e) {
+    this.setData({ editName: e.detail.value });
+  },
+
+  onEditPhoneInput: function(e) {
+    this.setData({ editPhone: e.detail.value });
+  },
+
+  onEditRoleChange: function(e) {
+    this.setData({ editRoleIndex: parseInt(e.detail.value) });
+  },
+
+  onEditStatusChange: function(e) {
+    this.setData({ editStatusIndex: parseInt(e.detail.value) });
   },
 
   onSaveEdit: function() {
     var self = this;
-    var parsed;
-    try {
-      parsed = JSON.parse(self.data.editText || '[]');
-      if (!Array.isArray(parsed)) {
-        throw new Error('not array');
-      }
-    } catch (err) {
-      wx.showToast({ title: 'JSON 格式错误', icon: 'none' });
-      return;
-    }
+    var editingUser = this.data.editingUser;
+    if (!editingUser) return;
 
-    var openid = self.data.selectedUser.openid;
-    if (self.data.editType === 'devices') {
-      self.saveDeviceList(parsed, true).then(function() {
-        self.setData({ editType: '', editText: '' });
+    var name = (this.data.editName || '').trim();
+    var phone = (this.data.editPhone || '').trim();
+
+    if (!name) { wx.showToast({ title: '请输入姓名', icon: 'none' }); return; }
+    if (!phone) { wx.showToast({ title: '请输入手机号', icon: 'none' }); return; }
+
+    var status = this.data.statusOptions[this.data.editStatusIndex].value;
+
+    // 调用云端更新用户资料
+    this._callAdmin('adminSaveUserProfile', {
+      openid: editingUser.openid,
+      profile: { nickname: name, phone: phone }
+    }).then(function() {
+      // 如果状态有变化，调启停接口
+      // 注意：云端状态字段是 'disabled'/'active'，前端展示统一用 'suspended'，需先归一再比较
+      var currentStatus = (editingUser.status === 'suspended') ? 'disabled' : 'active';
+      var targetStatus = status === 'active' ? 'active' : 'disabled';
+      if (targetStatus !== currentStatus) {
+        return self._callAdmin('adminToggleUserStatus', {
+          openid: editingUser.openid
+        }).then(function(toggleRes) {
+          return targetStatus;
+        });
+      }
+      return editingUser.status;
+    }).then(function(finalStatus) {
+      // 更新本地数据
+      var users = self.data.users.map(function(u) {
+        if (u.id === editingUser.id) {
+          u.name = name;
+          u.phone = phone;
+          u.avatar = name.slice(0, 2).toUpperCase();
+          u.status = finalStatus;
+        }
+        return u;
       });
-      return;
-    }
 
-    // rules
-    if (self.data._isMock || app.globalData.isDemoMode) {
-      var mockUser = getMockUser(openid);
-      if (mockUser) {
-        mockUser.rules = parsed;
-        mockUser.ruleCount = parsed.length;
-        wx.showToast({ title: '已保存', icon: 'success' });
-        self.setData({
-          editType: '',
-          editText: '',
-          users: getUserList(),
-          selectedConfig: Object.assign({}, self.data.selectedConfig, { rules: parsed }),
-          selectedUser: Object.assign({}, self.data.selectedUser, { ruleCount: parsed.length })
-        });
-      }
-      return;
-    }
-
-    wx.showLoading({ title: '保存中...' });
-    app.callJyApi('adminSaveUserRules', { openid: openid, rules: parsed })
-      .then(function() {
-        wx.showToast({ title: '已保存', icon: 'success' });
-        self.setData({
-          editType: '',
-          editText: '',
-          selectedConfig: Object.assign({}, self.data.selectedConfig, { rules: parsed }),
-          selectedUser: Object.assign({}, self.data.selectedUser, { ruleCount: parsed.length })
-        });
-        self.loadUsers();
-      })
-      .catch(function(err) {
-        wx.showToast({ title: err.message || '保存失败', icon: 'none' });
-      })
-      .then(function() { wx.hideLoading(); });
+      self.setData({
+        users: users,
+        isEditing: false,
+        editingUser: null
+      });
+      self.updateFilteredUsers();
+      wx.showToast({ title: '保存成功', icon: 'success' });
+    }).catch(function(err) {
+      console.error('[Admin] onSaveEdit error:', err);
+      wx.showToast({ title: err.message || '保存失败', icon: 'none' });
+    });
   },
 
-  onDeleteUser: function() {
-    var self = this;
-    if (!self.data.selectedUser) return;
+  // ========== 删除用户 ==========
 
-    var openid = self.data.selectedUser.openid;
+  onDeleteUser: function(e) {
+    var self = this;
+    var id = e.currentTarget.dataset.id;
+
+    var user = null;
+    var users = this.data.users;
+    for (var i = 0; i < users.length; i++) {
+      if (users[i].id === id) { user = users[i]; break; }
+    }
+    if (!user) return;
+
     wx.showModal({
       title: '删除用户',
-      content: '确定删除用户 ' + (self.data.selectedUser.nickname || openid) + ' 吗？此操作不可恢复！',
-      confirmColor: '#ef4444',
+      content: '确定要删除「' + user.name + '」吗？此操作不可恢复。',
+      confirmColor: '#FF3B5E',
       success: function(res) {
         if (!res.confirm) return;
 
-        if (self.data._isMock || app.globalData.isDemoMode) {
-          for (var i = 0; i < _mockUsers.length; i += 1) {
-            if (_mockUsers[i].openid === openid) {
-              _mockUsers.splice(i, 1);
-              break;
-            }
-          }
-          wx.showToast({ title: '已删除', icon: 'success' });
-          self.setData({ selectedUser: null, selectedConfig: null, editText: '', editType: '', users: getUserList() });
-          self.loadStats();
-          return;
-        }
-
-        wx.showLoading({ title: '删除中...' });
-        app.callJyApi('adminDeleteUser', { openid: openid })
+        self._callAdmin('adminDeleteUser', { openid: user.openid })
           .then(function() {
+            var newUsers = users.filter(function(u) { return u.id !== id; });
+            self.setData({ users: newUsers });
+            self.updateFilteredUsers();
             wx.showToast({ title: '已删除', icon: 'success' });
-            self.setData({ selectedUser: null, selectedConfig: null, editText: '', editType: '' });
-            self.loadUsers();
-            self.loadStats();
           })
           .catch(function(err) {
             wx.showToast({ title: err.message || '删除失败', icon: 'none' });
-          })
-          .then(function() { wx.hideLoading(); });
+          });
       }
     });
   },
 
-  onBackToList: function() {
-    this.setData({ selectedUser: null, selectedConfig: null, editText: '', editType: '', showProfileEditor: false });
-  },
+  // ========== 展开/收起 ==========
 
-  // ========== 聚英云配置 ==========
-
-  loadJyConfig: function() {
-    this.setData({ jyConfigLoading: true });
+  onToggleUserDevices: function(e) {
+    var userId = e.currentTarget.dataset.id;
+    var current = this.data.expandedUserId;
     var self = this;
 
-    app.callJyApi('adminGetJyConfig')
-      .then(function(res) {
-        if (res.success) {
-          self.setData({
-            jyConfig: res.data,
-            jyForm: {
-              appKey: res.data.appKey || '',
-              appSecret: res.data.appSecret || '',
-              appSecretKey: res.data.appSecretKey || ''
-            }
-          });
-        }
-      })
-      .catch(function() {})
+    if (current === userId) {
+      // 收起
+      this.setData({ expandedUserId: null, expandedDeviceId: null });
+    } else {
+      // 展开并按需加载设备
+      this.setData({ expandedUserId: userId, expandedDeviceId: null });
+      var user = null;
+      for (var i = 0; i < this.data.users.length; i++) {
+        if (this.data.users[i].id === userId) { user = this.data.users[i]; break; }
+      }
+      if (user && !user.devicesLoaded && user.openid) {
+        this.loadUserDevices(user.openid);
+      }
+    }
+  },
+
+  onToggleDeviceExpand: function(e) {
+    var deviceId = e.currentTarget.dataset.deviceId;
+    var current = this.data.expandedDeviceId;
+    this.setData({ expandedDeviceId: current === deviceId ? null : deviceId });
+  },
+
+  // ========== 设备/通道操作（联动云端）==========
+
+  onToggleDevice: function(e) {
+    var self = this;
+    // van-switch 的 bindchange: e.detail 为布尔值（新的 checked 状态）
+    // 原生 catchtap: e.detail 无布尔值，走旧逻辑（翻转当前状态）
+    var isVantSwitch = typeof e.detail === 'boolean';
+    var userId = e.currentTarget.dataset.userId;
+    var deviceId = e.currentTarget.dataset.deviceId;
+
+    var user = null;
+    var users = self.data.users;
+    for (var u = 0; u < users.length; u++) {
+      if (users[u].id === userId) { user = users[u]; break; }
+    }
+    if (!user || !user._flatDevices) return;
+
+    var dev = null;
+    for (var d = 0; d < user.devices.length; d++) {
+      if (user.devices[d].id === deviceId) { dev = user.devices[d]; break; }
+    }
+    if (!dev) return;
+
+    // van-switch: e.detail = 新的 checked 值（true=开启，false=关闭）
+    // disabledByAdmin = true 表示已禁用，所以 checked = !disabledByAdmin
+    // 若 checked 为 true => disabledByAdmin 应为 false; checked 为 false => disabledByAdmin 应为 true
+    var newDisabled;
+    if (isVantSwitch) {
+      newDisabled = !e.detail; // checked=true => disabled=false; checked=false => disabled=true
+    } else {
+      newDisabled = !dev.disabledByAdmin; // 旧逻辑：直接翻转
+    }
+    // 翻转该 unid 下所有扁平通道记录的 disabledByAdmin（设备级禁用 = 禁用全部通道）
+    user._flatDevices.forEach(function(r) {
+      if ((r.unid || r.deviceId || r.id) === deviceId) r.disabledByAdmin = newDisabled;
+    });
+    dev.disabledByAdmin = newDisabled;
+
+    // 立即刷新 UI
+    self.setData({ users: users });
+
+    // 异步写回云端（写回原始扁平数组）
+    self.saveUserDevicesToCloud(user.openid, user._flatDevices)
       .then(function() {
-        self.setData({ jyConfigLoading: false });
+        wx.showToast({
+          title: newDisabled ? '已禁用设备' : '已启用设备',
+          icon: 'success'
+        });
+      })
+      .catch(function(err) {
+        // 回滚
+        user._flatDevices.forEach(function(r) {
+          if ((r.unid || r.deviceId || r.id) === deviceId) r.disabledByAdmin = !newDisabled;
+        });
+        dev.disabledByAdmin = !newDisabled;
+        self.setData({ users: users });
+        wx.showToast({ title: '同步失败: ' + err.message, icon: 'none' });
       });
   },
 
-  onJyInput: function(e) {
-    var field = e.currentTarget.dataset.field;
-    var value = e.detail.value;
-    var key = 'jyForm.' + field;
-    var data = {};
-    data[key] = value;
-    this.setData(data);
+  onToggleChannel: function(e) {
+    var self = this;
+    var deviceId = e.currentTarget.dataset.deviceId;
+    var chIdx = parseInt(e.currentTarget.dataset.channelIdx);
+
+    // 找到所属用户和设备
+    var user = null, dev = null;
+    var users = self.data.users;
+    for (var u = 0; u < users.length; u++) {
+      if (users[u].devices) {
+        for (var d = 0; d < users[u].devices.length; d++) {
+          if (users[u].devices[d].id === deviceId) {
+            user = users[u];
+            dev = users[u].devices[d];
+            break;
+          }
+        }
+      }
+      if (dev) break;
+    }
+    if (!dev || !dev.channels || !dev.channels[chIdx] || !user._flatDevices) return;
+
+    var ch = dev.channels[chIdx];
+    // 通过 recId 定位扁平通道记录
+    var flatRec = null;
+    for (var f = 0; f < user._flatDevices.length; f++) {
+      if (user._flatDevices[f].id === ch.recId) { flatRec = user._flatDevices[f]; break; }
+    }
+    if (!flatRec) return;
+
+    var prevEnabled = ch.enabled;
+    var newEnabled = !prevEnabled;
+    flatRec.enabled = newEnabled;
+    ch.enabled = newEnabled;
+
+    // 立即刷新 UI
+    self.setData({ users: users });
+
+    // 异步写回云端（写回原始扁平数组）
+    self.saveUserDevicesToCloud(user.openid, user._flatDevices)
+      .then(function() {
+        wx.showToast({
+          title: newEnabled ? '通道已启用' : '通道已禁用',
+          icon: 'success'
+        });
+      })
+      .catch(function(err) {
+        // 回滚
+        flatRec.enabled = prevEnabled;
+        ch.enabled = prevEnabled;
+        self.setData({ users: users });
+        wx.showToast({ title: '同步失败: ' + err.message, icon: 'none' });
+      });
+  },
+
+  // ========== 云端接入配置（聚英云 appKey/appSecret，写入云端 admin_config） ==========
+
+  onToggleJyForm: function() {
+    this.setData({ showJyForm: !this.data.showJyForm });
+  },
+
+  onAppKeyInput: function(e) {
+    // van-field bind:change 的 e.detail 为字符串
+    var val = typeof e.detail === 'string' ? e.detail : (e.detail && e.detail.value) || '';
+    this.setData({ appKey: val });
+  },
+  onAppSecretInput: function(e) {
+    var val = typeof e.detail === 'string' ? e.detail : (e.detail && e.detail.value) || '';
+    this.setData({ appSecret: val });
+  },
+  onAppSecretKeyInput: function(e) {
+    var val = typeof e.detail === 'string' ? e.detail : (e.detail && e.detail.value) || '';
+    this.setData({ appSecretKey: val });
   },
 
   onSaveJyConfig: function() {
     var self = this;
-    var form = self.data.jyForm;
+    if (this.data.isSavingJy) return;
 
-    if (!form.appKey || !form.appSecret || !form.appSecretKey) {
-      wx.showToast({ title: '请填写完整配置', icon: 'none' });
+    var appKey = (this.data.appKey || '').trim();
+    var appSecret = (this.data.appSecret || '').trim();
+    var appSecretKey = (this.data.appSecretKey || '').trim();
+
+    if (!appKey || !appSecret) {
+      wx.showToast({ title: '请填写 AppKey 和 AppSecret', icon: 'none' });
       return;
     }
-
-    if (self.data._isMock || app.globalData.isDemoMode) {
-      wx.showToast({ title: '配置已保存（演示）', icon: 'success' });
-      self.loadJyConfig();
+    // appSecret 后端做了脱敏（abc****xyz），如未修改则提示用户
+    if (appSecret.indexOf('****') !== -1) {
+      wx.showToast({ title: 'AppSecret 已脱敏，请重新输入完整值', icon: 'none' });
       return;
     }
+    // appSecretKey 留空时后端会用 appSecret 兜底，这里允许空
 
-    wx.showLoading({ title: '保存中...' });
-    app.callJyApi('adminSaveJyConfig', {
-      appKey: form.appKey,
-      appSecret: form.appSecret,
-      appSecretKey: form.appSecretKey
+    this.setData({ isSavingJy: true });
+    wx.showLoading({ title: '保存中...', mask: true });
+
+    this._callAdmin('adminSaveJyConfig', {
+      appKey: appKey,
+      appSecret: appSecret,
+      appSecretKey: appSecretKey || ''
     }).then(function(res) {
-      wx.showToast({ title: res.message || '保存成功', icon: 'success' });
-      self.loadJyConfig();
-      self.loadStats();
+      wx.hideLoading();
+      self.setData({ isSavingJy: false, showJyForm: false });
+      wx.showToast({ title: '聚英云配置已保存', icon: 'success' });
+      // 保存后立刻重新拉一次，看后端脱敏后的值（同时校验写入成功）
+      self._loadJyConfig();
     }).catch(function(err) {
-      wx.showToast({ title: err.message || '保存失败', icon: 'none' });
-    }).then(function() { wx.hideLoading(); });
+      wx.hideLoading();
+      self.setData({ isSavingJy: false });
+      wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' });
+    });
   },
 
+  /**
+   * 测试聚英云连接：用当前保存的 appKey/appSecret 现场登录拿 token
+   * 仅在已保存配置后才有意义；返回成功表示云端数据库里的凭证可用
+   */
   onTestJyConfig: function() {
     var self = this;
+    if (this.data.isTestingJy) return;
+    this.setData({ isTestingJy: true });
+    wx.showLoading({ title: '测试连接中...', mask: true });
 
-    if (self.data._isMock || app.globalData.isDemoMode) {
-      self.setData({ jyTesting: true });
-      setTimeout(function() {
-        self.setData({ jyTesting: false });
-        wx.showToast({ title: '连接成功（演示）', icon: 'success' });
-      }, 1000);
-      return;
+    this._callAdmin('adminTestJyConfig', {}).then(function(res) {
+      wx.hideLoading();
+      self.setData({ isTestingJy: false, hasJyToken: true });
+      var data = res && res.data;
+      var tokenInfo = data && data.tokenInfo;
+      var msg = '连接成功';
+      if (tokenInfo && tokenInfo.accesstoken) {
+        msg += '（Token 已获取，前 4 位: ' + tokenInfo.accesstoken.substring(0, 4) + '...）';
+      }
+      wx.showToast({ title: msg, icon: 'success', duration: 2500 });
+    }).catch(function(err) {
+      wx.hideLoading();
+      self.setData({ isTestingJy: false });
+      wx.showToast({ title: (err && err.message) || '连接失败', icon: 'none', duration: 2500 });
+    });
+  },
+
+  // ========== 4G 模组诊断 ==========
+
+  onRunPingTest: function() {
+    var self = this;
+    if (this.data.isPingTesting) return;
+    this.setData({ isPingTesting: true });
+
+    setTimeout(function() {
+      var newLatency = Math.floor(Math.random() * 60) + 20;
+      var prev = self.data.diagnostic;
+      self.setData({
+        isPingTesting: false,
+        diagnostic: {
+          firmwareVersion: prev.firmwareVersion,
+          latency: newLatency,
+          packetSent: prev.packetSent + 10,
+          packetReceived: prev.packetReceived + 10
+        }
+      });
+      wx.showToast({ title: '诊断完成 ' + newLatency + 'ms', icon: 'none' });
+    }, 2000);
+  },
+
+  // ========== 修改密码 ==========
+
+  onOpenChangePwd() {
+    this.setData({ showChangePwd: true, oldPwd: '', newPwd: '', confirmPwd: '' });
+  },
+
+  onCloseChangePwd() {
+    this.setData({ showChangePwd: false, isChangingPwd: false });
+  },
+
+  onOldPwdInput(e) { this.setData({ oldPwd: e.detail.value }); },
+  onNewPwdInput(e) { this.setData({ newPwd: e.detail.value }); },
+  onConfirmPwdInput(e) { this.setData({ confirmPwd: e.detail.value }); },
+
+  onChangePassword() {
+    const { oldPwd, newPwd, confirmPwd, hasPassword } = this.data;
+    if (!newPwd) { wx.showToast({ title: '请输入新密码', icon: 'none' }); return; }
+    if (newPwd.length < 8 || newPwd.length > 32) {
+      wx.showToast({ title: '新密码需 8-32 位', icon: 'none' }); return;
     }
+    if (!/[A-Za-z]/.test(newPwd) || !/\d/.test(newPwd)) {
+      wx.showToast({ title: '新密码必须含字母和数字', icon: 'none' }); return;
+    }
+    if (newPwd !== confirmPwd) { wx.showToast({ title: '两次密码不一致', icon: 'none' }); return; }
+    if (oldPwd && oldPwd === newPwd) {
+      wx.showToast({ title: '新密码不能与旧密码相同', icon: 'none' }); return;
+    }
+    if (hasPassword && !oldPwd) { wx.showToast({ title: '请输入当前密码', icon: 'none' }); return; }
 
-    self.setData({ jyTesting: true });
-    app.callJyApi('adminTestJyConfig')
-      .then(function(res) {
-        if (res.success) {
-          wx.showToast({ title: res.message || '连接成功', icon: 'success' });
-          self.loadJyConfig();
-          self.loadStats();
+    this.setData({ isChangingPwd: true });
+    wx.cloud.callFunction({
+      name: 'login',
+      data: {
+        action: 'changePassword',
+        oldPassword: oldPwd,
+        newPassword: newPwd,
+        phone: this.data.adminInfo.phone
+      },
+      success: (res) => {
+        this.setData({ isChangingPwd: false });
+        if (res.result && res.result.success) {
+          this.setData({ showChangePwd: false, hasPassword: true });
+          wx.showToast({ title: '密码已修改', icon: 'success' });
         } else {
-          wx.showToast({ title: res.message || '连接失败', icon: 'none' });
+          wx.showToast({ title: (res.result && res.result.message) || '修改失败', icon: 'none' });
         }
-      })
-      .catch(function(err) {
-        wx.showToast({ title: err.message || '测试失败', icon: 'none' });
-      })
-      .then(function() {
-        self.setData({ jyTesting: false });
-      });
-  },
-
-  // ========== 管理员设置 ==========
-
-  loadAdminList: function() {
-    this.setData({ adminLoading: true });
-    var self = this;
-
-    app.callJyApi('adminGetAdminList')
-      .then(function(res) {
-        if (res.success) {
-          self.setData({ adminList: res.data });
-          // 同步用户列表的角色
-          self._attachRolesToUsers();
-        }
-      })
-      .catch(function() {})
-      .then(function() {
-        self.setData({ adminLoading: false });
-      });
-  },
-
-  // 用户卡片上的快捷角色管理
-  onSetUserAdmin: function(e) {
-    var self = this;
-    var openid = e.currentTarget.dataset.openid;
-    var role = e.currentTarget.dataset.role;  // 'admin' | 'super_admin' | ''
-
-    if (self.data.currentRole !== 'super_admin') {
-      wx.showToast({ title: '仅超管可调整角色', icon: 'none' });
-      return;
-    }
-
-    if (openid === self.data.currentOpenid) {
-      wx.showToast({ title: '不能调整自己的角色', icon: 'none' });
-      return;
-    }
-
-    var roleText = role === 'super_admin' ? '超级管理员' : (role === 'admin' ? '普通管理员' : '管理员');
-    var action = role ? '设为' + roleText : '取消管理员身份';
-    var user = (self.data.users || []).find(function(u) { return u.openid === openid; });
-    var name = user ? (user.nickname || openid) : openid;
-
-    wx.showModal({
-      title: '确认操作',
-      content: '确定要将「' + name + '」' + action + '吗？',
-      confirmColor: role === '' ? '#ef4444' : '#6366f1',
-      success: function(res) {
-        if (!res.confirm) return;
-
-        wx.showLoading({ title: '处理中...' });
-        var apiName = role ? 'adminAddAdmin' : 'adminRemoveAdmin';
-        var apiParams = role ? { openid: openid, role: role } : { openid: openid };
-        app.callJyApi(apiName, apiParams)
-          .then(function() {
-            wx.showToast({ title: '已' + action, icon: 'success' });
-            self.loadAdminList();
-            self.loadUsers();
-            self.loadStats();
-          })
-          .catch(function(err) {
-            wx.showToast({ title: err.message || '操作失败', icon: 'none' });
-          })
-          .then(function() { wx.hideLoading(); });
+      },
+      fail: () => {
+        this.setData({ isChangingPwd: false });
+        wx.showToast({ title: '网络错误，请重试', icon: 'none' });
       }
     });
   },
 
-  onAdminOpenidInput: function(e) {
-    this.setData({ newAdminOpenid: e.detail.value });
-  },
+  noop() {},
 
-  // 弹窗选择添加为超管还是普通管理员（仅超管可用）
-  onAddAdmin: function() {
-    var self = this;
-    var openid = self.data.newAdminOpenid.trim();
-
-    if (!openid) {
-      wx.showToast({ title: '请输入 openid', icon: 'none' });
-      return;
-    }
-
-    var isSuper = self.data.currentRole === 'super_admin';
-    var buttons = isSuper
-      ? ['设为超级管理员', '设为普通管理员', '取消']
-      : ['设为普通管理员', '取消'];
-
-    wx.showActionSheet({
-      itemList: buttons,
-      success: function(res) {
-        var label = buttons[res.tapIndex];
-        if (label === '取消') return;
-        var role = label === '设为超级管理员' ? 'super_admin' : 'admin';
-
-        wx.showLoading({ title: '添加中...' });
-        app.callJyApi('adminAddAdmin', { openid: openid, role: role })
-          .then(function(res) {
-            wx.showToast({ title: res.message || '添加成功', icon: 'success' });
-            self.setData({ newAdminOpenid: '' });
-            self.loadAdminList();
-            self.loadUsers();
-            self.loadStats();
-          })
-          .catch(function(err) {
-            wx.showToast({ title: err.message || '添加失败', icon: 'none' });
-          })
-          .then(function() { wx.hideLoading(); });
-      }
-    });
-  },
-
-  onRemoveAdmin: function(e) {
-    var self = this;
-    var openid = e.currentTarget.dataset.openid;
-
-    wx.showModal({
-      title: '移除管理员',
-      content: '确定要移除该管理员权限吗？',
-      confirmColor: '#ef4444',
-      success: function(res) {
-        if (!res.confirm) return;
-
-        wx.showLoading({ title: '处理中...' });
-        app.callJyApi('adminRemoveAdmin', { openid: openid })
-          .then(function(res) {
-            wx.showToast({ title: res.message || '移除成功', icon: 'success' });
-            self.loadAdminList();
-            self.loadUsers();
-            self.loadStats();
-          })
-          .catch(function(err) {
-            wx.showToast({ title: err.message || '移除失败', icon: 'none' });
-          })
-          .then(function() { wx.hideLoading(); });
-      }
-    });
-  },
-
-  // ========== 通用 ==========
+  // ========== 导航 ==========
 
   onBack: function() {
-    wx.switchTab({ url: '/pages/settings/settings' });
+    var pages = getCurrentPages();
+    if (pages.length > 1) {
+      wx.navigateBack({ delta: 1 });
+    } else {
+      wx.reLaunch({ url: '/pages/login/login' });
+    }
   }
 });

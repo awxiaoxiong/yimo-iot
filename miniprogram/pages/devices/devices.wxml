@@ -1,111 +1,210 @@
-<view class="page">
-  <!-- 顶部导航 -->
-  <view class="page-header">
-    <view class="header-bg"></view>
-    <view class="header-content">
-      <view class="header-left" bindtap="onBack">
-        <view class="back-btn">
-          <text class="back-icon">‹</text>
-        </view>
-      </view>
-      <view class="header-title">设备管理</view>
-      <view class="header-right" bindtap="onAddDevice">
-        <view class="add-btn">
-          <text class="add-icon">+</text>
-        </view>
-      </view>
+<view class="devices-page">
+
+  <!-- 1. 搜索栏 + 添加按钮 -->
+  <view class="action-bar">
+    <view class="search-wrap">
+      <van-search
+        value="{{ searchQuery }}"
+        placeholder="搜索设备名称..."
+        shape="round"
+        background="transparent"
+        bind:change="onSearchInput"
+        bind:search="onSearchInput"
+      />
     </view>
+    <van-button
+      type="primary"
+      icon="plus"
+      round
+      bind:click="onOpenAddModal"
+      custom-class="add-btn"
+    >
+      添加
+    </van-button>
   </view>
 
-  <!-- 分组筛选 -->
-  <view class="group-tabs">
-    <scroll-view scroll-x class="tabs-scroll" enhanced show-scrollbar="{{false}}">
-      <view class="tabs-list">
-        <view
-          class="tab-item {{currentGroup === 'all' ? 'active' : ''}}"
-          bindtap="onChangeGroup"
-          data-group="all"
-        >
-          <text class="tab-count">{{devices.length}}</text>
-          <text class="tab-text">全部设备</text>
-        </view>
-        <view
-          class="tab-item {{currentGroup === group ? 'active' : ''}}"
-          wx:for="{{groups}}"
-          wx:for-item="group"
-          wx:key="group"
-          bindtap="onChangeGroup"
-          data-group="{{group}}"
-        >
-          <text class="tab-count">{{groupCounts[group]}}</text>
-          <text class="tab-text">{{group}}</text>
-        </view>
+  <!-- 2. 列表标题栏 -->
+  <view class="list-header">
+    <view class="list-title-row">
+      <text class="list-title">设备列表</text>
+      <van-tag plain type="primary" size="medium">{{ filteredDevices.length }} 台</van-tag>
+    </view>
+    <text class="sort-btn {{ isSorting ? 'active' : '' }}" bindtap="onToggleSort">
+      {{ isSorting ? '完成' : '排序' }}
+    </text>
+  </view>
+
+  <!-- 排序提示 -->
+  <van-notice-bar
+    wx:if="{{ isSorting }}"
+    left-icon="info-o"
+    mode="closeable"
+    text="{{ selectedIndex >= 0 ? '已选中「' + filteredDevices[selectedIndex].name + '」，点击其他设备移动位置' : '点击设备选中，再点其他设备调整顺序' }}"
+    color="#1989fa"
+    background="#ecf9ff"
+  />
+
+  <!-- 3. 空状态 -->
+  <view class="empty-wrap" wx:if="{{ filteredDevices.length === 0 }}">
+    <van-empty description="暂无设备，点击右上角添加" />
+  </view>
+
+  <!-- 4. 设备列表 -->
+  <view class="device-list" wx:else>
+    <device-list-item
+      wx:for="{{ filteredDevices }}"
+      wx:for-item="device"
+      wx:key="id"
+      id="{{ device.id }}"
+      name="{{ device.name }}"
+      online="{{ device.online }}"
+      signal-bars="{{ device.signalBars }}"
+      signal-label="{{ device.signalLabel }}"
+      has-relay-channels="{{ device.hasRelayChannels }}"
+      relay-channels="{{ device.relayChannels }}"
+      has-sensor="{{ device.hasSensor }}"
+      temperature="{{ device.temperature }}"
+      humidity="{{ device.humidity }}"
+      platform="{{ device.platform }}"
+      rssi="{{ device.rssi }}"
+      is-sorting="{{ isSorting }}"
+      selected-index="{{ selectedIndex }}"
+      index="{{ index }}"
+      bind:tap="onOpenDetail"
+      bind:sort-tap="onSortTap"
+      bind:channel-tap="onToggleChannel"
+      bind:channel-change="onToggleChannel"
+      bind:delete="onDeleteDevice"
+    />
+  </view>
+
+  <view class="tab-bar-safe"></view>
+
+  <!-- 5. 添加设备抽屉 -->
+  <van-popup
+    show="{{ isAddOpen }}"
+    position="bottom"
+    round
+    closeable
+    close-icon-position="top-right"
+    bind:close="onCloseAddModal"
+    custom-style="max-height: 88vh;"
+  >
+    <view class="add-header">
+      <text class="add-title">添加新设备</text>
+      <text class="add-subtitle">支持聚英云 & Air780E 本地网关</text>
+    </view>
+
+    <scroll-view class="add-body" scroll-y>
+      <view class="add-body-inner">
+
+        <!-- 接入平台选择 -->
+        <van-cell-group inset title="接入平台">
+          <van-cell
+            title="云端接入（聚英云）"
+            label="填写聚英云平台分配的 UNID"
+            icon="cloud-o"
+            is-link
+            clickable
+            bind:click="onPlatformSelect"
+            data-platform="juying"
+          >
+            <van-tag
+              wx:if="{{ newPlatform === 'juying' }}"
+              slot="right-icon"
+              type="primary"
+              size="medium"
+            >已选</van-tag>
+          </van-cell>
+          <van-cell
+            title="本地网关（Air780E）"
+            label="自托管设备，格式 YIMO-XXXXXX"
+            icon="desktop-o"
+            is-link
+            clickable
+            bind:click="onPlatformSelect"
+            data-platform="ebyte"
+          >
+            <van-tag
+              wx:if="{{ newPlatform === 'ebyte' }}"
+              slot="right-icon"
+              type="primary"
+              size="medium"
+            >已选</van-tag>
+          </van-cell>
+        </van-cell-group>
+
+        <!-- 设备信息 -->
+        <van-cell-group inset title="设备信息">
+          <van-field
+            label="设备别名"
+            value="{{ newName }}"
+            placeholder="例如：卧室4路开关"
+            bind:change="onNameInput"
+          />
+          <van-field
+            label="设备码"
+            value="{{ newUnid }}"
+            placeholder="{{ newPlatform === 'juying' ? '请输入聚英云 UNID' : '如 YIMO-123456' }}"
+            bind:change="onUnidInput"
+          >
+            <van-button
+              slot="button"
+              size="small"
+              type="primary"
+              icon="scan"
+              bind:click="onScanUnid"
+            >扫码</van-button>
+          </van-field>
+        </van-cell-group>
+
+        <!-- 通道配置 -->
+        <van-cell-group inset title="通道配置">
+          <view class="ch-config-header">
+            <text class="ch-config-title">已配置 {{ newChannels.length }} 路通道</text>
+            <van-button
+              size="mini"
+              type="primary"
+              plain
+              icon="plus"
+              bind:click="onAddNewChannel"
+              disabled="{{ newChannels.length >= 16 }}"
+            >添加</van-button>
+          </view>
+
+          <view class="ch-config-list">
+            <view
+              class="ch-config-item"
+              wx:for="{{ newChannels }}"
+              wx:key="num"
+            >
+              <view class="ch-num-badge">{{ item.num }}</view>
+              <input
+                class="ch-name-input"
+                type="text"
+                placeholder="通道 {{ item.num }}"
+                value="{{ item.name }}"
+                data-index="{{ index }}"
+                bindinput="onNewChannelNameInput"
+                placeholder-class="input-placeholder"
+              />
+              <van-icon
+                name="cross"
+                class="ch-del-btn {{ newChannels.length <= 1 ? 'disabled' : '' }}"
+                catchtap="onRemoveNewChannel"
+                data-index="{{ index }}"
+              />
+            </view>
+          </view>
+        </van-cell-group>
+
       </view>
     </scroll-view>
-  </view>
 
-  <!-- 设备列表 -->
-  <view class="device-list">
-    <view
-      class="device-row"
-      wx:for="{{filteredDevices}}"
-      wx:key="id"
-      bindtap="onDeviceDetail"
-      data-id="{{item.id}}"
-    >
-      <view class="device-icon-wrap" style="background: {{item.style.color || '#6366f1'}}15;">
-        <text class="device-icon" style="color: {{item.style.color || '#6366f1'}}">{{item.icon || '🔌'}}</text>
-        <view class="device-online-dot {{item.online !== false ? 'on' : 'off'}}"></view>
-      </view>
-
-      <view class="device-info">
-        <view class="device-name-row">
-          <text class="device-name">{{item.name}}</text>
-          <view class="device-type-tag">{{item.type === 'sensor' ? '传感器' : item.type === 'relay' ? '继电器' : '开关'}}</view>
-        </view>
-        <view class="device-meta">
-          <text class="meta-item">
-            <text class="meta-dot {{item.online !== false ? 'on' : 'off'}}"></text>
-            {{item.online === false ? '离线' : (item.type === 'sensor' ? (item.value + item.unit) : (item.state ? '运行中' : '已关闭'))}}
-          </text>
-          <text class="meta-divider">·</text>
-          <text class="meta-item">通道 {{item.channel}}</text>
-        </view>
-        <view class="device-group-tag">
-          <text>{{item.group || '默认分组'}}</text>
-        </view>
-      </view>
-
-      <view class="device-action" catchtap="onToggleDevice" data-index="{{index}}" data-id="{{item.id}}">
-        <view wx:if="{{item.type === 'sensor'}}" class="sensor-read">
-          <text class="read-value">{{item.value}}</text>
-          <text class="read-unit">{{item.unit}}</text>
-        </view>
-        <view wx:else class="toggle-switch {{item.state ? 'on' : ''}}">
-          <view class="toggle-track">
-            <view class="toggle-thumb"></view>
-          </view>
-        </view>
-      </view>
+    <view class="add-footer">
+      <van-button type="default" block round bind:click="onCloseAddModal">取消</van-button>
+      <van-button type="primary" block round bind:click="onSubmitAdd">确认添加</van-button>
     </view>
+  </van-popup>
 
-    <!-- 空状态 -->
-    <view class="empty-state" wx:if="{{filteredDevices.length === 0}}">
-      <view class="empty-icon">📱</view>
-      <view class="empty-title">暂无设备</view>
-      <view class="empty-desc">添加您的智能设备，开始远程控制</view>
-      <view class="empty-btn" bindtap="onAddDevice">添加设备</view>
-    </view>
-  </view>
-
-  <!-- 底部操作栏 -->
-  <view class="bottom-bar">
-      <view class="bottom-action" bindtap="onSyncDevices">
-        <view class="action-icon">🔄</view>
-        <text class="action-text">同步设备</text>
-      </view>
-  </view>
-
-  <!-- 底部安全间距 -->
-  <view class="tab-bar-safe"></view>
 </view>

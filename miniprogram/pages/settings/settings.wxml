@@ -1,281 +1,196 @@
-<view class="page">
-  <view class="page-header">
-    <view class="header-bg"></view>
-    <view class="header-content">
-      <view class="header-left">
-        <view class="back-btn" bindtap="onBack">
-          <text class="back-icon">‹</text>
-        </view>
-      </view>
-      <view class="header-title">
-        <text class="title-text">设置</text>
-        <text class="title-sub">个性化你的智能控制</text>
-      </view>
-      <view class="header-right"></view>
-    </view>
-  </view>
+<view class="settings-page">
 
-  <view class="page-content">
-    <view class="profile-card">
+  <!-- 用户资料卡片 -->
+  <view class="profile-card">
+    <view class="profile-left">
       <view class="profile-avatar">
-        <text class="avatar-icon">👤</text>
+        <text class="profile-avatar-fallback">{{userInfo.avatar || 'JY'}}</text>
       </view>
       <view class="profile-info">
-        <text class="profile-name">{{appConfig.name}}</text>
-        <view class="profile-badge" wx:if="{{isDemoMode}}">
-          <text class="badge-dot demo"></text>
-          <text class="badge-text">演示模式</text>
-        </view>
-        <view class="profile-badge" wx:elif="{{hasToken}}">
-          <text class="badge-dot active"></text>
-          <text class="badge-text">已授权</text>
-        </view>
-        <view class="profile-badge" wx:else>
-          <text class="badge-dot"></text>
-          <text class="badge-text">未授权</text>
-        </view>
-      </view>
-      <view class="profile-arrow">›</view>
-    </view>
-
-    <view class="settings-group">
-      <view class="group-header">
-        <view class="group-icon-wrap">
-          <text class="group-icon">🎨</text>
-        </view>
-        <text class="group-title">外观设置</text>
-      </view>
-      
-      <view class="settings-card">
-        <view class="setting-item" bindtap="onEditName">
-          <view class="setting-icon-wrap" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">
-            <text class="setting-icon-text">📝</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label">小程序名称</text>
-            <text class="setting-value">{{appConfig.name}}</text>
-          </view>
-          <text class="setting-arrow">›</text>
-        </view>
-        
-        <view class="setting-item">
-          <view class="setting-icon-wrap" style="background: linear-gradient(135deg, #ec4899, #f43f5e);">
-            <text class="setting-icon-text">🎨</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label">主题颜色</text>
-          </view>
-          <view class="color-picker">
-            <view 
-              class="color-item {{appConfig.theme.primaryColor === color ? 'active' : ''}}"
-              wx:for="{{colors}}"
-              wx:for-item="color"
-              wx:key="color"
-              style="background: {{color}};"
-              bindtap="onColorChange"
-              data-color="{{color}}"
-            >
-              <view class="color-check" wx:if="{{appConfig.theme.primaryColor === color}}">✓</view>
-            </view>
-          </view>
-        </view>
-        
-        <view class="setting-item">
-          <view class="setting-icon-wrap" style="background: linear-gradient(135deg, #f59e0b, #f97316);">
-            <text class="setting-icon-text">🔲</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label">默认开关样式</text>
-          </view>
-          <picker mode="selector" range="{{switchStyles}}" bindchange="onStyleChange">
-            <view class="setting-picker">
-              <text class="picker-value">{{appConfig.layout.switchStyleText}}</text>
-              <text class="setting-arrow">›</text>
-            </view>
-          </picker>
-        </view>
-        
-        <view class="setting-item">
-          <view class="setting-icon-wrap" style="background: linear-gradient(135deg, #10b981, #059669);">
-            <text class="setting-icon-text">📐</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label">布局模式</text>
-          </view>
-          <picker mode="selector" range="{{layoutModes}}" bindchange="onLayoutChange">
-            <view class="setting-picker">
-              <text class="picker-value">{{appConfig.layout.modeText}}</text>
-              <text class="setting-arrow">›</text>
-            </view>
-          </picker>
-        </view>
+        <text class="profile-name">{{userInfo.name || '未登录'}}</text>
+        <text class="profile-phone">账户: {{userInfo.phone || '--'}}</text>
       </view>
     </view>
-
-    <view class="settings-group">
-      <view class="group-header">
-        <view class="group-icon-wrap">
-          <text class="group-icon">👤</text>
-        </view>
-        <text class="group-title">账户设置</text>
+    <view class="profile-right">
+      <view class="connected-badge">
+        <view class="connected-dot"></view>
+        <text class="connected-text">已连接</text>
       </view>
-
-      <view class="settings-card">
-        <view class="setting-item">
-          <view class="setting-icon-wrap" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">
-            <text class="setting-icon-text">💬</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label">微信账号</text>
-            <text class="setting-value">{{userInfo.nickname || '已登录'}}</text>
-          </view>
-          <view class="status-badge active">已授权</view>
-        </view>
-
-        <view class="setting-item" wx:if="{{isDemoMode}}">
-          <view class="setting-icon-wrap" style="background: linear-gradient(135deg, #f59e0b, #f97316);">
-            <text class="setting-icon-text">🎮</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label">演示模式</text>
-            <text class="setting-value success">已激活</text>
-          </view>
-          <button class="setting-btn-outline" bindtap="onLogout">退出</button>
-        </view>
-
-        <view class="setting-item admin-entry" wx:if="{{isAdmin}}" bindtap="onAdminManage">
-          <view class="setting-icon-wrap admin-icon">
-            <text class="setting-icon-text">🛡️</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label">总管理员端{{isSuperAdmin ? '（超管）' : ''}}</text>
-            <text class="setting-value">{{isSuperAdmin ? '管理用户、设备和权限' : '查看用户和设备'}}</text>
-          </view>
-          <text class="setting-arrow">›</text>
-        </view>
-
-        <view class="setting-item danger" bindtap="onLogout">
-          <view class="setting-icon-wrap" style="background: linear-gradient(135deg, #ef4444, #dc2626);">
-            <text class="setting-icon-text">🚪</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label danger">退出登录</text>
-            <text class="setting-value">清除本地数据</text>
-          </view>
-          <text class="setting-arrow">›</text>
-        </view>
-      </view>
+      <text class="profile-cloud-text">MQTT 云端直连</text>
     </view>
-
-    <view class="settings-group">
-      <view class="group-header">
-        <view class="group-icon-wrap">
-          <text class="group-icon">📱</text>
-        </view>
-        <text class="group-title">数据设置</text>
-      </view>
-      
-      <view class="settings-card">
-        <view class="setting-item">
-          <view class="setting-icon-wrap" style="background: linear-gradient(135deg, #f59e0b, #eab308);">
-            <text class="setting-icon-text">⏱️</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label">刷新间隔</text>
-          </view>
-          <picker mode="selector" range="{{refreshIntervals}}" bindchange="onIntervalChange">
-            <view class="setting-picker">
-              <text class="picker-value">{{appConfig.refreshInterval / 1000}}秒</text>
-              <text class="setting-arrow">›</text>
-            </view>
-          </picker>
-        </view>
-      </view>
-    </view>
-
-    <view class="settings-group">
-      <view class="group-header">
-        <view class="group-icon-wrap">
-          <text class="group-icon">💾</text>
-        </view>
-        <text class="group-title">配置文件</text>
-      </view>
-      
-      <view class="settings-card">
-        <view class="setting-item" bindtap="onExport">
-          <view class="setting-icon-wrap" style="background: linear-gradient(135deg, #3b82f6, #6366f1);">
-            <text class="setting-icon-text">📤</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label">导出配置</text>
-            <text class="setting-value">备份到剪贴板</text>
-          </view>
-          <text class="setting-arrow">›</text>
-        </view>
-        
-        <view class="setting-item" bindtap="onImport">
-          <view class="setting-icon-wrap" style="background: linear-gradient(135deg, #10b981, #059669);">
-            <text class="setting-icon-text">📥</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label">导入配置</text>
-            <text class="setting-value">从剪贴板恢复</text>
-          </view>
-          <text class="setting-arrow">›</text>
-        </view>
-        
-        <view class="setting-item danger" bindtap="onClearData">
-          <view class="setting-icon-wrap" style="background: linear-gradient(135deg, #ef4444, #dc2626);">
-            <text class="setting-icon-text">🗑️</text>
-          </view>
-          <view class="setting-content">
-            <text class="setting-label danger">清除所有数据</text>
-            <text class="setting-value">重置为初始状态</text>
-          </view>
-          <text class="setting-arrow">›</text>
-        </view>
-      </view>
-    </view>
-
-    <view class="version-info" wx:if="{{isAdmin}}" bindtap="onDebugTap">
-      <view class="version-logo">
-        <text class="logo-icon">⚡</text>
-      </view>
-      <text class="version-text">Yimo智控 v1.0.0</text>
-      <text class="version-powered">Powered by 聚英云平台</text>
-    </view>
-    <view class="version-info" wx:else>
-      <view class="version-logo">
-        <text class="logo-icon">⚡</text>
-      </view>
-      <text class="version-text">Yimo智控 v1.0.0</text>
-      <text class="version-powered">Powered by 聚英云平台</text>
+    <!-- 编辑资料按钮 -->
+    <view class="profile-edit-btn" catchtap="onOpenEditProfile">
+      <text class="profile-edit-icon">✏️</text>
     </view>
   </view>
 
-  <!-- 底部安全间距 -->
-  <view class="tab-bar-safe"></view>
+  <!-- 分享设置 -->
+  <van-cell-group inset title="分享与权限">
+    <van-cell
+      title="微信家庭多端共用"
+      label="分享小程序给家庭成员操控"
+      icon="share-o"
+    >
+      <button slot="right-icon" class="share-btn-mini" open-type="share">
+        分享
+      </button>
+    </van-cell>
+  </van-cell-group>
 
-  <view class="modal-mask" wx:if="{{showEditName}}" bindtap="onCloseEditName"></view>
-  <view class="modal-content" wx:if="{{showEditName}}">
-    <view class="modal-header">
-      <view class="modal-icon">
-        <text>✏️</text>
-      </view>
-      <text class="modal-title">修改小程序名称</text>
-    </view>
-    <view class="modal-body">
-      <input 
-        class="modal-input" 
-        placeholder="请输入小程序名称"
-        placeholder-style="color: #94a3b8;"
-        value="{{tempName}}"
-        bindinput="onNameInput"
+  <!-- 通知设置 -->
+  <van-cell-group inset title="即时告警与状态推送">
+    <van-cell title="网关离线提醒" label="4G网关断开时推送通知">
+      <van-switch
+        slot="right-icon"
+        checked="{{ pushOffline }}"
+        size="20px"
+        bindchange="onTogglePushOffline"
       />
-    </view>
-    <view class="modal-footer">
-      <button class="modal-btn cancel" bindtap="onCloseEditName">取消</button>
-      <button class="modal-btn confirm" bindtap="onSaveName">保存</button>
+    </van-cell>
+    <van-cell title="规则触发反馈" label="联动规则触发成功实时反馈">
+      <van-switch
+        slot="right-icon"
+        checked="{{ pushRules }}"
+        size="20px"
+        bindchange="onTogglePushRules"
+      />
+    </van-cell>
+    <van-cell title="微信推送绑定" label="通过微信公众号接收推送">
+      <van-switch
+        slot="right-icon"
+        checked="{{ pushWechat }}"
+        size="20px"
+        bindchange="onTogglePushWechat"
+      />
+    </van-cell>
+  </van-cell-group>
+
+  <!-- 账户设置 -->
+  <van-cell-group inset title="账户设置">
+    <van-cell
+      title="编辑个人资料"
+      label="修改昵称、头像等个人信息"
+      icon="user-o"
+      is-link
+      clickable
+      bind:click="onOpenEditProfile"
+    />
+    <van-cell
+      title="修改登录密码"
+      label="{{ userInfo.hasPassword ? '更换当前的登录密码' : '首次设置登录密码' }}"
+      icon="lock"
+      is-link
+      clickable
+      bind:click="onOpenChangePwd"
+    />
+  </van-cell-group>
+
+  <!-- 退出登录按钮 -->
+  <view class="logout-btn" bindtap="onLogout">
+    <text class="logout-icon">🚪</text>
+    <text class="logout-text">安全退出登录</text>
+  </view>
+
+  <!-- 编辑资料弹窗 -->
+  <view wx:if="{{showEditProfile}}" class="modal-overlay" bindtap="onCloseEditProfile">
+    <view class="modal-content" catchtap="noop">
+      <view class="modal-header">
+        <text class="modal-title">编辑个人资料</text>
+        <view class="modal-close" bindtap="onCloseEditProfile">
+          <text class="modal-close-icon">✕</text>
+        </view>
+      </view>
+
+      <view class="modal-body-scroll">
+        <view class="edit-field">
+          <text class="edit-label">昵称</text>
+          <input class="edit-input"
+                 type="nickname"
+                 value="{{editName}}"
+                 bindinput="onEditNameInput"
+                 placeholder="请输入昵称"
+                 placeholder-class="edit-placeholder"
+                 maxlength="20" />
+        </view>
+        <view class="edit-field">
+          <text class="edit-label">手机号</text>
+          <input class="edit-input edit-input-disabled"
+                 type="text"
+                 value="{{userInfo.phone || '--'}}"
+                 disabled />
+        </view>
+      </view>
+
+      <view class="modal-footer">
+        <view class="modal-btn-half cancel-modal-btn" bindtap="onCloseEditProfile">
+          <text>取消</text>
+        </view>
+        <view class="modal-btn-half save-modal-btn" bindtap="onSaveProfile">
+          <text>保存</text>
+        </view>
+      </view>
     </view>
   </view>
+
+  <!-- 修改密码弹窗 -->
+  <view wx:if="{{showChangePwd}}" class="modal-overlay" bindtap="onCloseChangePwd">
+    <view class="modal-content" catchtap="noop">
+      <view class="modal-header">
+        <text class="modal-title">修改登录密码</text>
+        <view class="modal-close" bindtap="onCloseChangePwd">
+          <text class="modal-close-icon">✕</text>
+        </view>
+      </view>
+
+      <view class="modal-hint-bar" wx:if="{{!userInfo.hasPassword}}">
+        <text>💡 首次设置密码：当前密码留空即可，设置后请牢记</text>
+      </view>
+
+      <view class="modal-body">
+        <view class="pwd-field">
+          <text class="pwd-label">当前密码</text>
+          <input class="pwd-input"
+                 type="password"
+                 value="{{oldPwd}}"
+                 bindinput="onOldPwdInput"
+                 placeholder="{{userInfo.hasPassword ? '请输入当前密码' : '首次设密码请留空'}}"
+                 placeholder-class="edit-placeholder" />
+        </view>
+        <view class="pwd-field">
+          <text class="pwd-label">新密码</text>
+          <input class="pwd-input"
+                 type="password"
+                 value="{{newPwd}}"
+                 bindinput="onNewPwdInput"
+                 placeholder="8-32 位，含字母+数字"
+                 placeholder-class="edit-placeholder" />
+        </view>
+        <view class="pwd-field">
+          <text class="pwd-label">确认新密码</text>
+          <input class="pwd-input"
+                 type="password"
+                 value="{{confirmPwd}}"
+                 bindinput="onConfirmPwdInput"
+                 placeholder="再次输入新密码"
+                 placeholder-class="edit-placeholder" />
+        </view>
+      </view>
+
+      <view class="modal-footer">
+        <view class="modal-btn-half cancel-modal-btn" bindtap="onCloseChangePwd">
+          <text>取消</text>
+        </view>
+        <view class="modal-btn-half save-modal-btn {{isChangingPwd ? 'disabled' : ''}}" bindtap="onChangePassword">
+          <text>{{isChangingPwd ? '修改中...' : '确认修改'}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Toast -->
+  <view class="toast" wx:if="{{toastMsg}}">
+    <text class="toast-icon">✨</text>
+    <text>{{toastMsg}}</text>
+  </view>
+
 </view>

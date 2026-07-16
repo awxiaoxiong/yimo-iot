@@ -1,55 +1,48 @@
-/* 添加设备页面样式 */
+/* 添加设备页面样式 - yimo-main 风格 */
 .container {
   min-height: 100vh;
-  background-color: #f5f7fa;
-  padding-bottom: 160rpx;
+  background-color: #f5f6fa;
+  padding-bottom: 153rpx;
 }
 
-/* 导航栏 */
-.nav-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 88rpx;
-  padding: 0 32rpx;
-  background-color: #ffffff;
-  border-bottom: 1rpx solid #f0f0f0;
-}
-
-.nav-back {
-  font-size: 48rpx;
-  color: #333333;
-  font-weight: 300;
-}
-
-.nav-title {
-  font-size: 34rpx;
-  font-weight: 600;
-  color: #333333;
-}
+/* 导航栏已替换为 van-nav-bar，旧样式保留不影响 */
 
 /* 表单区域 */
 .form-section {
-  padding: 24rpx;
+  padding: 17rpx 23.8rpx;
 }
 
 .form-card {
   background-color: #ffffff;
-  border-radius: 20rpx;
-  padding: 32rpx;
-  margin-bottom: 24rpx;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+  border-radius: 24rpx;
+  padding: 20.4rpx;
+  margin-bottom: 20.4rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.04);
 }
 
 .form-title {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: #333333;
-  margin-bottom: 32rpx;
+  font-size: 21.3rpx;
+  font-weight: 800;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 1rpx;
+  font-family: monospace;
+  margin-bottom: 17rpx;
+  display: flex;
+  align-items: center;
+  gap: 10.2rpx;
+}
+
+.form-title::before {
+  content: '';
+  width: 5.1rpx;
+  height: 20.4rpx;
+  border-radius: 3.4rpx;
+  background-color: #1989fa;
 }
 
 .form-item {
-  margin-bottom: 32rpx;
+  margin-bottom: 20.4rpx;
 }
 
 .form-item:last-child {
@@ -58,18 +51,20 @@
 
 .form-label {
   display: block;
-  font-size: 26rpx;
-  color: #666666;
-  margin-bottom: 16rpx;
+  font-size: 21.3rpx;
+  font-weight: 700;
+  color: #999;
+  margin-bottom: 10.2rpx;
 }
 
 .form-input {
   width: 100%;
-  height: 88rpx;
-  padding: 0 24rpx;
-  background-color: #f5f5f5;
-  border-radius: 16rpx;
-  font-size: 28rpx;
+  height: 64.6rpx;
+  padding: 0 17rpx;
+  background-color: #f5f6fa;
+  border-radius: 13.6rpx;
+  font-size: 23.8rpx;
+  color: #1a1a2e;
   box-sizing: border-box;
 }
 
@@ -77,45 +72,85 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 88rpx;
-  padding: 0 24rpx;
-  background-color: #f5f5f5;
-  border-radius: 16rpx;
-  font-size: 28rpx;
-  color: #333333;
+  height: 64.6rpx;
+  padding: 0 17rpx;
+  background-color: #f5f6fa;
+  border-radius: 13.6rpx;
+  font-size: 23.8rpx;
+  color: #1a1a2e;
 }
 
 .picker-arrow {
-  font-size: 36rpx;
-  color: #999999;
+  font-size: 26.8rpx;
+  color: #999;
+  font-weight: 300;
 }
 
-/* 类型选择器 */
+/* 接入平台选择器 */
+.platform-selector {
+  display: flex;
+  gap: 17rpx;
+}
+
+.platform-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20.4rpx;
+  background-color: #f5f6fa;
+  border-radius: 16rpx;
+  border: 3.4rpx solid transparent;
+  transition: all 0.2s ease;
+}
+
+.platform-item.active {
+  background-color: rgba(25, 137, 250, 0.08);
+  border-color: #1989fa;
+}
+
+.platform-icon {
+  font-size: 41rpx;
+  margin-bottom: 8.5rpx;
+}
+
+.platform-name {
+  font-size: 25.5rpx;
+  color: #999;
+}
+
+.platform-item.active .platform-name {
+  color: #1989fa;
+  font-weight: 600;
+}
+
+/* 分组标签 */
 .group-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 14rpx;
-  margin-top: 16rpx;
+  gap: 11.9rpx;
+  margin-top: 13.6rpx;
 }
 
 .group-tag {
-  padding: 12rpx 22rpx;
-  border-radius: 999rpx;
-  background: #f5f5f5;
-  color: #666666;
-  font-size: 24rpx;
+  padding: 10.2rpx 18.7rpx;
+  border-radius: 849.2rpx;
+  background: #f5f6fa;
+  color: #999;
+  font-size: 23.8rpx;
   border: 2rpx solid transparent;
 }
 
 .group-tag.active {
-  background: #e6f7ff;
-  color: #1890ff;
-  border-color: #1890ff;
+  background: rgba(25, 137, 250, 0.08);
+  color: #1989fa;
+  border-color: #1989fa;
 }
 
+/* 类型选择器 */
 .type-selector {
   display: flex;
-  gap: 20rpx;
+  gap: 17rpx;
 }
 
 .type-item {
@@ -123,61 +158,61 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 24rpx;
-  background-color: #f5f5f5;
+  padding: 20.4rpx;
+  background-color: #f5f6fa;
   border-radius: 16rpx;
-  border: 4rpx solid transparent;
+  border: 3.4rpx solid transparent;
   transition: all 0.2s ease;
 }
 
 .type-item.active {
-  background-color: #e6f7ff;
-  border-color: #1890ff;
+  background-color: rgba(25, 137, 250, 0.08);
+  border-color: #1989fa;
 }
 
 .type-icon {
-  font-size: 48rpx;
-  margin-bottom: 12rpx;
+  font-size: 44rpx;
+  margin-bottom: 10.2rpx;
 }
 
 .type-name {
-  font-size: 26rpx;
-  color: #666666;
+  font-size: 25.5rpx;
+  color: #999;
 }
 
 .type-item.active .type-name {
-  color: #1890ff;
+  color: #1989fa;
 }
 
 /* 图标选择器 */
 .icon-selector {
   display: flex;
   flex-wrap: wrap;
-  gap: 16rpx;
+  gap: 13.6rpx;
 }
 
 .icon-item {
-  width: 80rpx;
-  height: 80rpx;
+  width: 72rpx;
+  height: 72rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 40rpx;
-  background-color: #f5f5f5;
+  font-size: 37rpx;
+  background-color: #f5f6fa;
   border-radius: 16rpx;
-  border: 4rpx solid transparent;
+  border: 3.4rpx solid transparent;
   transition: all 0.2s ease;
 }
 
 .icon-item.active {
-  background-color: #e6f7ff;
-  border-color: #1890ff;
+  background-color: rgba(25, 137, 250, 0.08);
+  border-color: #1989fa;
 }
 
 /* 样式选择器 */
 .style-selector {
   display: flex;
-  gap: 20rpx;
+  gap: 17rpx;
 }
 
 .style-item {
@@ -185,55 +220,53 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 24rpx;
-  background-color: #f5f5f5;
+  padding: 20.4rpx;
+  background-color: #f5f6fa;
   border-radius: 16rpx;
-  border: 4rpx solid transparent;
+  border: 3.4rpx solid transparent;
   transition: all 0.2s ease;
 }
 
 .style-item.active {
-  background-color: #e6f7ff;
-  border-color: #1890ff;
+  background-color: rgba(25, 137, 250, 0.08);
+  border-color: #1989fa;
 }
 
 .style-preview {
-  width: 100rpx;
-  height: 60rpx;
-  margin-bottom: 12rpx;
+  width: 85rpx;
+  height: 51rpx;
+  margin-bottom: 10.2rpx;
   position: relative;
 }
 
-/* 滑动式预览 */
 .slider-preview {
   background-color: #e8e8e8;
-  border-radius: 30rpx;
+  border-radius: 25.5rpx;
 }
 
 .preview-track {
   position: absolute;
   top: 50%;
-  left: 10rpx;
-  right: 10rpx;
-  height: 8rpx;
+  left: 8.5rpx;
+  right: 8.5rpx;
+  height: 6.8rpx;
   background-color: rgba(255, 255, 255, 0.5);
-  border-radius: 4rpx;
+  border-radius: 3.4rpx;
   transform: translateY(-50%);
 }
 
 .preview-thumb {
   position: absolute;
   top: 50%;
-  left: 8rpx;
-  width: 44rpx;
-  height: 44rpx;
+  left: 6.8rpx;
+  width: 37.4rpx;
+  height: 37.4rpx;
   background-color: #ffffff;
   border-radius: 50%;
   transform: translateY(-50%);
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2rpx 6.8rpx rgba(0, 0, 0, 0.15);
 }
 
-/* 按钮式预览 */
 .button-preview {
   display: flex;
   align-items: center;
@@ -241,26 +274,25 @@
 }
 
 .preview-btn {
-  width: 80rpx;
-  height: 50rpx;
+  width: 68rpx;
+  height: 42.5rpx;
   background-color: #e8e8e8;
-  border-radius: 25rpx;
+  border-radius: 21.3rpx;
   position: relative;
 }
 
 .preview-btn::after {
   content: '';
   position: absolute;
-  top: 5rpx;
-  left: 5rpx;
-  width: 40rpx;
-  height: 40rpx;
+  top: 4.3rpx;
+  left: 4.3rpx;
+  width: 34rpx;
+  height: 34rpx;
   background-color: #ffffff;
   border-radius: 50%;
-  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2rpx 5.1rpx rgba(0, 0, 0, 0.15);
 }
 
-/* 旋钮式预览 */
 .knob-preview {
   display: flex;
   align-items: center;
@@ -268,9 +300,9 @@
 }
 
 .preview-knob {
-  width: 60rpx;
-  height: 60rpx;
-  background: linear-gradient(145deg, #f0f0f0 0%, #e0e0e0 100%);
+  width: 51rpx;
+  height: 51rpx;
+  background: linear-gradient(145deg, #EEEEEE 0%, #e0e0e0 100%);
   border-radius: 50%;
   position: relative;
 }
@@ -278,75 +310,553 @@
 .preview-knob::after {
   content: '';
   position: absolute;
-  top: 8rpx;
+  top: 6.8rpx;
   left: 50%;
   transform: translateX(-50%);
-  width: 4rpx;
-  height: 20rpx;
-  background-color: #1890ff;
+  width: 3.4rpx;
+  height: 17rpx;
+  background-color: #1989fa;
   border-radius: 2rpx;
 }
 
 .style-name {
-  font-size: 24rpx;
-  color: #666666;
+  font-size: 23.8rpx;
+  color: #999;
 }
 
 .style-item.active .style-name {
-  color: #1890ff;
+  color: #1989fa;
 }
 
 /* 颜色选择器 */
 .color-selector {
   display: flex;
-  gap: 16rpx;
+  gap: 13.6rpx;
 }
 
 .color-item {
-  width: 64rpx;
-  height: 64rpx;
+  width: 54.4rpx;
+  height: 54.4rpx;
   border-radius: 50%;
-  border: 4rpx solid transparent;
+  border: 3.4rpx solid transparent;
   transition: all 0.2s ease;
 }
 
 .color-item.active {
-  border-color: #333333;
+  border-color: #1989fa;
   transform: scale(1.1);
 }
 
-/* 底部按钮 */
+/* ========== 底部按钮（van-button） ========== */
 .bottom-bar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   display: flex;
-  gap: 24rpx;
-  padding: 24rpx 32rpx;
-  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  gap: 20.4rpx;
+  padding: 20.4rpx 27.2rpx;
+  padding-bottom: calc(20.4rpx + env(safe-area-inset-bottom));
   background-color: #ffffff;
-  box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.05);
+  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.04);
 }
 
-.btn-cancel,
-.btn-save {
+/* ========== UNID 输入 + 扫码 ========== */
+.unid-row {
+  display: flex;
+  align-items: center;
+  gap: 13.6rpx;
+}
+
+.unid-input {
   flex: 1;
-  height: 96rpx;
-  border-radius: 48rpx;
-  font-size: 30rpx;
+}
+
+.scan-btn {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 102rpx;
+  height: 74.8rpx;
+  background: linear-gradient(135deg, #1989fa 0%, #1989fa 100%);
+  border-radius: 16rpx;
+  color: #ffffff;
+}
+
+.scan-icon {
+  font-size: 30.6rpx;
+  line-height: 1;
+}
+
+.scan-text {
+  font-size: 20.4rpx;
+  margin-top: 3.4rpx;
+}
+
+/* ========== 通道数量（van-stepper） ========== */
+.channel-count-input-row {
+  display: flex;
+  align-items: center;
+  gap: 13.6rpx;
+}
+
+.count-unit {
+  font-size: 26.8rpx;
+  color: #999;
+  margin-left: 6.8rpx;
+}
+
+/* ========== 提示卡片已替换为 van-notice-bar ========== */
+
+/* ========== 步骤2：设备摘要卡片 ========== */
+.device-summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #1989fa 0%, #1989fa 100%);
+  border-radius: 24rpx;
+  padding: 27.2rpx;
+  margin-bottom: 20.4rpx;
+  box-shadow: 0 8rpx 24rpx rgba(25, 137, 250, 0.25);
+}
+
+.device-summary-left {
+  display: flex;
+  align-items: center;
+  gap: 20.4rpx;
+}
+
+.device-summary-icon {
+  font-size: 51rpx;
+}
+
+.device-summary-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6.8rpx;
+}
+
+.device-summary-unid {
+  font-size: 30.6rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.device-summary-meta {
+  font-size: 23.8rpx;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.device-summary-edit {
+  display: flex;
+  align-items: center;
+  gap: 6.8rpx;
+}
+
+.edit-text {
+  font-size: 23.8rpx;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.edit-arrow {
+  font-size: 30.6rpx;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* ========== 步骤2：通道网格 ========== */
+.channel-grid-card {
+  background-color: #ffffff;
+  border-radius: 24rpx;
+  padding: 27.2rpx;
+  margin-bottom: 20.4rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.04);
+}
+
+.grid-title {
+  font-size: 26.8rpx;
   font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 20.4rpx;
+}
+
+.channel-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 17rpx;
+}
+
+.channel-grid-item {
+  width: calc((100% - 51rpx) / 4);
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #f5f6fa;
+  border-radius: 16rpx;
+  border: 3.4rpx solid transparent;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.channel-grid-item.configured {
+  background-color: rgba(25, 137, 250, 0.08);
+  border-color: #1989fa;
+}
+
+.channel-grid-item.disabled {
+  opacity: 0.45;
+}
+
+.grid-num {
+  font-size: 37rpx;
+  font-weight: 700;
+  color: #1a1a2e;
+  line-height: 1;
+}
+
+.channel-grid-item.configured .grid-num {
+  color: #1989fa;
+}
+
+.grid-label {
+  font-size: 20.4rpx;
+  color: #999;
+  margin-top: 6.8rpx;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 0 6.8rpx;
+  box-sizing: border-box;
+}
+
+.grid-label.unconfigured {
+  color: #cccccc;
+}
+
+.grid-check {
+  position: absolute;
+  top: 6.8rpx;
+  right: 6.8rpx;
+  font-size: 20.4rpx;
+  color: #1989fa;
+}
+
+/* ========== 步骤3：通道配置头部 ========== */
+.channel-config-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20.4rpx;
+  padding-bottom: 17rpx;
+  border-bottom: 1rpx solid #f5f6fa;
+}
+
+.channel-config-badge {
+  width: 47.6rpx;
+  height: 47.6rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1989fa 0%, #1989fa 100%);
+  color: #ffffff;
+  font-size: 26.8rpx;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.btn-cancel {
-  background-color: #f5f5f5;
-  color: #666666;
+.channel-config-title {
+  flex: 1;
+  font-size: 30.6rpx;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-left: 13.6rpx;
 }
 
-.btn-save {
-  background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
-  color: #ffffff;
+.channel-toggle {
+  padding: 8.5rpx 20.4rpx;
+  border-radius: 849.2rpx;
+  font-size: 23.8rpx;
+  font-weight: 500;
+}
+
+.channel-toggle.on {
+  background-color: rgba(25, 137, 250, 0.08);
+  color: #1989fa;
+  border: 2rpx solid #1989fa;
+}
+
+.channel-toggle.off {
+  background-color: rgba(244, 67, 54, 0.08);
+  color: #F44336;
+  border: 2rpx solid #EF9A9A;
+}
+
+.channel-disabled-hint {
+  padding: 20.4rpx 0;
+  text-align: center;
+  font-size: 23.8rpx;
+  color: #999;
+}
+
+/* ===== 批量操作工具栏（步骤2 顶部） ===== */
+.batch-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 17rpx 23.8rpx;
+  margin-bottom: 17rpx;
+  background: rgba(25, 137, 250, 0.06);
+  border-radius: 20rpx;
+}
+.batch-info {
+  font-size: 25.5rpx;
+  color: #1989fa;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.batch-actions {
+  display: flex;
+  gap: 10.2rpx;
+}
+.batch-btn {
+  padding: 10.2rpx 17rpx;
+  background: #fff;
+  border: 2rpx solid #1989fa;
+  border-radius: 16rpx;
+  font-size: 21.3rpx;
+  color: #1989fa;
+  font-weight: 500;
+  transition: all 0.15s;
+}
+.batch-btn:active { background: #1989fa; color: #fff; }
+.batch-btn-warn { border-color: #EF4444; color: #EF4444; }
+.batch-btn-warn:active { background: #EF4444; color: #fff; }
+
+/* ===== 启停大开关（步骤3 顶部） ===== */
+.enable-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 23.8rpx 20.4rpx;
+  margin: 17rpx 0 23.8rpx;
+  background: #fff;
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.04);
+  transition: all 0.2s;
+}
+.enable-row:active { background: #f5f6fa; }
+
+.enable-row-left {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  margin-right: 17rpx;
+}
+.enable-row-icon {
+  font-size: 41rpx;
+  margin-right: 17rpx;
+  flex-shrink: 0;
+}
+.enable-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5.1rpx;
+  min-width: 0;
+}
+.enable-row-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+.enable-row-hint {
+  font-size: 21.3rpx;
+  color: #999;
+  line-height: 1.4;
+}
+
+/* enable-switch 已替换为 van-switch，旧样式移除 */
+
+/* ========== 设备编辑：通道管理网格 ========== */
+.form-desc {
+  font-size: 23.8rpx;
+  color: #999;
+  margin-bottom: 17rpx;
+}
+
+.ch-mgmt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 17rpx;
+}
+
+.ch-mgmt-card {
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 17rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.04);
+}
+
+.ch-mgmt-card.disabled {
+  opacity: 0.5;
+  background: #f5f6fa;
+}
+
+.ch-mgmt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10.2rpx;
+}
+
+.ch-mgmt-num {
+  font-size: 21.3rpx;
+  font-weight: 600;
+  color: #999;
+  width: 27.2rpx;
+  height: 27.2rpx;
+  line-height: 27.2rpx;
+  text-align: center;
+  background: #f5f6fa;
+  border-radius: 50%;
+}
+
+.ch-mgmt-icon {
+  font-size: 30.6rpx;
+  flex: 1;
+  text-align: center;
+}
+
+.ch-mgmt-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10.2rpx;
+}
+
+.ch-mgmt-switch {
+  position: relative;
+  width: 61.2rpx;
+  height: 30.6rpx;
+  background: #999;
+  border-radius: 15.3rpx;
+  transition: background 0.2s;
+}
+
+.ch-mgmt-switch.on {
+  background: #1989fa;
+}
+
+.ch-mgmt-switch-thumb {
+  position: absolute;
+  top: 2.6rpx;
+  left: 2.6rpx;
+  width: 25.5rpx;
+  height: 25.5rpx;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 2rpx 5.1rpx rgba(0,0,0,0.15);
+  transition: transform 0.2s;
+}
+
+.ch-mgmt-switch.on .ch-mgmt-switch-thumb {
+  transform: translateX(30.6rpx);
+}
+
+.ch-mgmt-toggle-label {
+  font-size: 23.8rpx;
+  color: #999;
+}
+
+.ch-mgmt-name {
+  font-size: 25.5rpx;
+  font-weight: 600;
+  color: #1a1a2e;
+  display: block;
+  margin-bottom: 3.4rpx;
+}
+
+.ch-mgmt-type {
+  font-size: 21.3rpx;
+  color: #999;
+}
+
+.ch-mgmt-add {
+  margin-top: 13.6rpx;
+  padding: 17rpx;
+  text-align: center;
+  background: #f5f6fa;
+  border: 2rpx dashed #999;
+  border-radius: 20rpx;
+  font-size: 25.5rpx;
+  color: #1989fa;
+}
+
+/* ========== 通道配置弹层 ========== */
+.ch-config-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+}
+
+.ch-config-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.ch-config-panel {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-radius: 32rpx 32rpx 0 0;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.08);
+}
+
+.ch-config-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 27.2rpx 27.2rpx 17rpx;
+  border-bottom: 1rpx solid #f5f6fa;
+}
+
+.ch-config-title {
+  font-size: 30.6rpx;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+
+.ch-config-close {
+  font-size: 30.6rpx;
+  color: #999;
+  width: 47.6rpx;
+  height: 47.6rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ch-config-body {
+  padding: 20.4rpx 27.2rpx;
+}
+
+.ch-config-footer {
+  display: flex;
+  gap: 13.6rpx;
+  padding: 17rpx 27.2rpx 27.2rpx;
 }

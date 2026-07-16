@@ -1,0 +1,74 @@
+<view class="admin-login-page">
+
+  <van-nav-bar
+    title="管理员控制台"
+    left-arrow
+    bind:click-left="onGoBack"
+    safe-area-inset-top
+  />
+
+  <view class="content-area">
+
+    <!-- 品牌区 -->
+    <view class="brand-area">
+      <view class="brand-badge">
+        <text class="badge-icon">🔐</text>
+      </view>
+      <text class="brand-title">管理员身份验证</text>
+      <text class="brand-desc">请使用管理员账号登录，仅授权人员可进入控制台</text>
+    </view>
+
+    <!-- 登录表单 -->
+    <view class="form-card">
+
+      <!-- 错误提示 -->
+      <van-notice-bar
+        wx:if="{{ error }}"
+        left-icon="warning-o"
+        mode="closeable"
+        text="{{ error }}"
+        color="#ee0a24"
+        background="#fff1f0"
+        bind:close="onClearError"
+      />
+
+      <van-field
+        value="{{ phone }}"
+        label="管理员手机号"
+        type="number"
+        maxlength="11"
+        placeholder="请输入管理员手机号"
+        left-icon="phone-o"
+        bind:change="onPhoneInput"
+      />
+
+      <van-field
+        value="{{ password }}"
+        label="登录密码"
+        type="password"
+        placeholder="请输入密码"
+        left-icon="lock"
+        bind:change="onPasswordInput"
+      />
+
+      <view style="margin-top: 32rpx;">
+        <van-button type="primary" block round bind:click="onLogin" disabled="{{ isLoggingIn }}" loading="{{ isLoggingIn }}" loading-text="正在验证...">
+          验证并进入控制台
+        </van-button>
+      </view>
+
+      <!-- 安全提示 -->
+      <view class="security-hint">
+        <text class="hint-icon">🛡️</text>
+        <text class="hint-text">验证失败次数过多将临时锁定，请妥善保管账号</text>
+      </view>
+    </view>
+
+    <!-- 底部说明 -->
+    <view class="footer-hint">
+      <text class="footer-text">遇到问题？请联系超管获取权限</text>
+    </view>
+
+  </view>
+
+</view>

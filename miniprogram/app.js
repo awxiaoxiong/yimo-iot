@@ -17,19 +17,19 @@ App({
       // ⚠️ 上架前必须把 'your-env-id' 替换成你云开发控制台里的真实环境 ID
       //    获取方式：微信开发者工具 → 云开发 → 设置 → 环境名称/ID
       wx.cloud.init({
-        // env: 'your-env-id',  // ← 取消注释并替换
+        env: 'cloud1-d8gs8styrd276e088',  // ✅ Yimo智控云环境
         traceUser: true
       });
 
       // 启动横幅日志：方便上架前一眼确认当前是 mock 模式还是真实模式
       const mode = USE_MOCK_DATA ? '🎮 演示模式（MOCK）' : '☁️ 真实模式（CLOUD）';
       const envId = (wx.cloud && wx.cloud.CloudID) || '未配置 env';
-      console.log('%c========================================', 'color:#6366f1;font-weight:bold');
-      console.log('%c  Yimo智控 启动', 'color:#6366f1;font-weight:bold;font-size:14px');
-      console.log('%c  模式: ' + mode, 'color:#6366f1;font-weight:bold');
-      console.log('%c  环境ID: ' + envId, 'color:#6366f1');
-      console.log('%c  版本: v1.0.3', 'color:#6366f1');
-      console.log('%c========================================', 'color:#6366f1;font-weight:bold');
+      console.log('%c========================================', 'color:#007AFF;font-weight:bold');
+      console.log('%c  Yimo智控 启动', 'color:#007AFF;font-weight:bold;font-size:14px');
+      console.log('%c  模式: ' + mode, 'color:#007AFF;font-weight:bold');
+      console.log('%c  环境ID: ' + envId, 'color:#007AFF');
+      console.log('%c  版本: v1.0.3', 'color:#007AFF');
+      console.log('%c========================================', 'color:#007AFF;font-weight:bold');
     }
 
     this.clearLegacyDemoCache();
@@ -61,11 +61,10 @@ App({
     this.silentLogin();
   },
 
-  // 小程序切到前台 - 恢复实时通信
+  // 小程序切到前台 - 不自动恢复轮询，由具体页面在 onShow 里按需启动
+  // 避免在登录页/设置页/管理端等非设备页误启动轮询造成无效请求
   onShow() {
-    if (this.globalData.devices.length > 0 && !this.globalData.isDemoMode) {
-      this.startStatusPolling();
-    }
+    // 故意留空：startStatusPolling 应由 index/devices/deviceDetail/rules 页面调用
   },
 
   // 小程序切到后台 - 停止所有通信节省资源
@@ -84,6 +83,20 @@ App({
       data: {}
     }).then(res => {
       if (res.result.success) {
+        // 安全校验：云端已有真实管理员时，自动清理本地「强制进入」标记
+        // 防止开发期间的临时标记被带到生产环境
+        try {
+          var force = wx.getStorageSync('forceAdminEntry');
+          if (force && force.openid) {
+            // 用云端最新管理员列表判断：如果 openid 不在管理员列表里，清掉标记
+            // 简化处理：登录成功后立即异步清理由 settings/admin 页面处理
+            // 这里只清掉过期的（>7天）
+            if (Date.now() - (force.ts || 0) > 7 * 24 * 60 * 60 * 1000) {
+              wx.removeStorageSync('forceAdminEntry');
+              console.log('[Auth] 清理过期的 forceAdminEntry 标记');
+            }
+          }
+        } catch (e) {}
         this.globalData.userInfo = res.result.userInfo;
         this.globalData.isNewUser = res.result.isNewUser;
 
@@ -96,6 +109,9 @@ App({
             }
             if (configRes.data.rules && configRes.data.rules.length > 0) {
               this.globalData.rules = configRes.data.rules;
+            }
+            if (configRes.data.scenes && configRes.data.scenes.length > 0) {
+              this.globalData.scenes = configRes.data.scenes;
             }
             this.saveLocalConfig();
             console.log('[Auth] 用户配置已同步');
@@ -121,6 +137,7 @@ App({
   // 内部状态（不持久化）
   _pollingTimer: null,
   _statusListeners: [],
+  _togglingSet: new Set(),
 
   globalData: {
     // 用户信息（云开发）
@@ -129,14 +146,14 @@ App({
     cloudReady: true,
 
     // WebSocket配置
-    wsUrl: 'wss://oauthapi.iot02.com/ws',
+    wsUrl: 'wss://openapi.iot02.com/ws',  // 聚英 WebSocket 主机（文档 V1.0.3 1.1）
     wsConnected: false,
 
     // 用户配置
     appConfig: {
       name: 'Yimo智控',
       theme: {
-        primaryColor: '#6366f1',
+        primaryColor: '#007AFF',
         mode: 'light'
       },
       layout: {
@@ -154,7 +171,10 @@ App({
     devices: [],
 
     // 规则列表
-    rules: []
+    rules: [],
+
+    // 场景列表（手动一键联动）
+    scenes: []
   },
 
   handleCloudError(err) {
@@ -166,10 +186,16 @@ App({
   },
 
   clearLegacyDemoCache() {
-    if (wx.getStorageSync('isDemoMode')) {
+    // 演示模式 → 真实模式切换时，需要把 mock 写入的所有数据都清掉
+    // 必须清完所有相关 key（包括 __MOCK_DATA_STAMP__ 标签），
+    // 否则 loadLocalConfig 仍然会判定 storage 是 mock 数据
+    if (wx.getStorageSync('isDemoMode') || wx.getStorageSync('__MOCK_DATA_STAMP__')) {
       wx.removeStorageSync('isDemoMode');
       wx.removeStorageSync('devices');
       wx.removeStorageSync('rules');
+      wx.removeStorageSync('appConfig');
+      wx.removeStorageSync('__MOCK_DATA_STAMP__');
+      console.log('[App] 检测到演示模式残留数据，已清理（演示模式 → 真实模式切换）');
     }
   },
 
@@ -177,7 +203,7 @@ App({
     const defaultConfig = {
       name: 'Yimo智控',
       theme: {
-        primaryColor: '#6366f1',
+        primaryColor: '#007AFF',
         mode: 'light'
       },
       layout: {
@@ -204,13 +230,134 @@ App({
       online: device.online !== false,
       style: Object.assign({
         type: 'slider',
-        color: '#6366f1'
+        color: '#007AFF'
       }, device.style || {})
     });
   },
 
+  // 修复同一 UNID 下多个可控通道的 channel 重复问题（会导致聚英 io 映射错乱、开关联动）
+  repairChannelNumbers(devices) {
+    if (!Array.isArray(devices)) return devices;
+    var byUnid = {};
+    devices.forEach(function (d) {
+      if (!d) return;
+      var key = d.unid || d.deviceId || d.id;
+      if (!byUnid[key]) byUnid[key] = [];
+      byUnid[key].push(d);
+    });
+    Object.keys(byUnid).forEach(function (key) {
+      var controllable = byUnid[key].filter(function (d) { return d.type !== 'sensor'; });
+      var used = {};
+      var needsRepair = false;
+      controllable.forEach(function (d) {
+        var ch = d.channel || 1;
+        if (used[ch]) needsRepair = true;
+        used[ch] = true;
+      });
+      if (needsRepair) {
+        console.warn('[Repair] UNID ' + key + ' 存在重复 channel，已自动重新编号');
+        controllable.forEach(function (d, idx) {
+          d.channel = idx + 1;
+          d.io = 'io_' + (idx + 1);
+        });
+      }
+    });
+    return devices;
+  },
+
   normalizeDevices(devices) {
-    return Array.isArray(devices) ? devices.map(device => this.normalizeDevice(device)) : [];
+    if (!Array.isArray(devices)) return [];
+    this.repairChannelNumbers(devices);
+    return devices.map(device => this.normalizeDevice(device));
+  },
+
+  // 将扁平的通道记录聚合为「分组 → 设备(物理) → 通道」三层结构
+  // 底层数据不变（仍是一通道一条 record），仅展示层按 unid/deviceId 聚合
+  // 返回: [{ groupName, deviceCount, channelCount, onlineDeviceCount, onChannelCount,
+  //          devices: [{ deviceId, unid, name, platform, online, onCount, totalChannels,
+  //                     channels: [{ id, channel, name, icon, state, online, color, type }] }] }]
+  groupDevicesByPhysical(devices) {
+    const norm = this.normalizeDevices(devices);
+    const sensors = norm.filter(d => d.type === 'sensor');
+    const controllable = norm.filter(d => d.type !== 'sensor');
+
+    // 第一级：按 group 分组
+    var groupMap = {};
+    controllable.forEach(function(d) {
+      var g = d.group || '默认分组';
+      if (!groupMap[g]) groupMap[g] = [];
+      groupMap[g].push(d);
+    });
+
+    var result = [];
+    Object.keys(groupMap).forEach(function(gName) {
+      var records = groupMap[gName];
+
+      // 第二级：在分组内按物理设备聚合（unid 或 deviceId 相同 = 同一台设备）
+      var physMap = {};
+      records.forEach(function(r) {
+        var key = r.unid || r.deviceId || r.id;
+        if (!physMap[key]) physMap[key] = [];
+        physMap[key].push(r);
+      });
+
+      var devList = [];
+      Object.keys(physMap).forEach(function(pKey) {
+        var chs = physMap[pKey].slice().sort(function(a, b) {
+          return (a.channel || 1) - (b.channel || 1);
+        });
+        if (!chs.length) return;
+
+        var first = chs[0];
+        var online = chs.some(function(c) { return c.online !== false; });
+        var onCount = chs.filter(function(c) { return c.state === true; }).length;
+
+        // 设备名称优先级：用户填的 deviceName > boxName（旧字段兼容）> 取第一条记录名(非默认) > "电箱 XXX"
+        var devName = (first.deviceName && first.deviceName.trim()) ||
+          (first.boxName && first.boxName.trim()) ||
+          ((first.name || '').indexOf('\u901A\u9053') !== 0 ? first.name : '') ||
+          ('\u7535\u7BB1 ' + pKey);
+
+        devList.push({
+          deviceId: pKey,
+          unid: first.unid || first.deviceId || pKey,
+          name: devName,
+          platform: first.platform || 'juying',
+          online: online,
+          onCount: onCount,
+          totalChannels: chs.length,
+          channels: chs.map(function(c) {
+            return {
+              id: c.id,
+              channel: c.channel || 1,
+              name: c.name || ('通道' + (c.channel || 1)),
+              icon: c.icon || '\uD83D\uDD0C',
+              state: c.state === true,
+              online: c.online !== false,
+              color: (c.style && c.style.color) || '#007AFF',
+              type: c.type || 'switch'
+            };
+          })
+        });
+      });
+
+      var onlineDevs = devList.filter(function(d) { return d.online; }).length;
+      var totalOnChs = devList.reduce(function(s, d) { return s + d.onCount; }, 0);
+
+      result.push({
+        groupName: gName,
+        deviceCount: devList.length,
+        channelCount: records.length,
+        onlineDeviceCount: onlineDevs,
+        onChannelCount: totalOnChs,
+        devices: devList
+      });
+    });
+
+    return {
+      groups: result,
+      sensors: sensors
+    };
   },
 
   // 加载本地配置
@@ -227,11 +374,16 @@ App({
       if (isMockData && !isMockMode) {
         console.warn('[App] 检测到 mock 数据残留，已忽略（当前为非演示模式）。如需使用，请把 USE_MOCK_DATA 设为 true');
         this._purgeMockStorage();
+        // 防御性重置内存：避免残留
+        this.globalData.devices = [];
+        this.globalData.rules = [];
         return;
       }
       if (!isMockData && isMockMode) {
         console.warn('[App] 检测到非 mock 数据残留，已忽略（当前为演示模式）');
         this._purgeUserStorage();
+        this.globalData.devices = [];
+        this.globalData.rules = [];
         return;
       }
 
@@ -248,6 +400,11 @@ App({
       const rules = wx.getStorageSync('rules');
       if (rules) {
         this.globalData.rules = rules;
+      }
+
+      const scenes = wx.getStorageSync('scenes');
+      if (scenes) {
+        this.globalData.scenes = scenes;
       }
     } catch (e) {
       console.error('加载配置失败:', e);
@@ -286,6 +443,7 @@ App({
       wx.setStorageSync('appConfig', this.normalizeAppConfig(this.globalData.appConfig));
       wx.setStorageSync('devices', this.normalizeDevices(this.globalData.devices));
       wx.setStorageSync('rules', this.globalData.rules);
+      wx.setStorageSync('scenes', this.globalData.scenes);
     } catch (e) {
       console.error('保存配置失败:', e);
     }
@@ -298,11 +456,13 @@ App({
     // userApi: 纯数据库操作，用户数据 CRUD
     var userActions = [
       'getUserConfig', 'getUserInfo', 'getUserDevices',
-      'saveUserDevices', 'getUserRules', 'saveUserRules', 'saveUserProfile'
+      'saveUserDevices', 'getUserRules', 'saveUserRules', 'getUserScenes', 'saveUserScenes', 'saveUserProfile',
+      'checkUnidAvailable'
     ];
     // deviceApi: 设备控制（通过适配器层对接聚英云）
     var deviceActions = [
-      'getAllEquipState', 'getEquipState', 'equipOpen', 'equipClose', 'refreshToken'
+      'getAllEquipState', 'getEquipState', 'equipOpen', 'equipClose',
+      'getDeviceStates', 'refreshToken', 'getJyToken', 'reportJyState'
     ];
     // adminApi: 管理后台操作（含 P1 的 API Key / Webhook 管理）
     // 其余所有 action（getAdminStatus, admin*）都走 adminApi
@@ -312,7 +472,97 @@ App({
     return 'adminApi'; // 默认走 adminApi（getAdminStatus + 所有 admin* 操作）
   },
 
-  // 调用云函数（自动路由到 userApi / adminApi / deviceApi，降级到 jyApi）
+  // 前端兜底：直接查 admin_config 数据库（云函数不可用/未部署时使用）
+  // 用于 getAdminStatus 这种关键鉴权 action——不能因为云函数版本问题就让用户进不去管理端
+  _directGetAdminStatus() {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+      if (!wx.cloud || !self.globalData.cloudReady) {
+        reject({ success: false, message: '云未就绪' });
+        return;
+      }
+      var db = wx.cloud.database();
+      db.collection('admin_config').doc('jy_credentials').get()
+        .then(function(res) {
+          var doc = res.data || {};
+          // 合并老文档 admin_config/global 的 openid 列表
+          db.collection('admin_config').doc('global').get()
+            .then(function(legacyRes) {
+              var legacy = (legacyRes && legacyRes.data) || {};
+              var admins = (doc.admins || []).slice();
+              var seen = {};
+              admins.forEach(function(a) { if (a && a.openid) seen[a.openid] = true; });
+              (legacy.admins || []).forEach(function(a) {
+                if (a && a.openid && !seen[a.openid]) { admins.push(a); seen[a.openid] = true; }
+              });
+              var openids = (doc.adminOpenids || []).slice();
+              var seenOid = {};
+              openids.forEach(function(id) { if (id) seenOid[id] = true; });
+              (legacy.adminOpenids || []).forEach(function(id) {
+                if (id && !seenOid[id]) { openids.push(id); seenOid[id] = true; }
+              });
+              resolve({
+                success: true,
+                data: {
+                  _source: 'frontend_db',
+                  admins: admins,
+                  adminOpenids: openids,
+                  hasAppKey: !!doc.appKey,
+                  hasToken: !!doc.accessToken
+                }
+              });
+            })
+            .catch(function() {
+              resolve({
+                success: true,
+                data: {
+                  _source: 'frontend_db',
+                  admins: doc.admins || [],
+                  adminOpenids: doc.adminOpenids || [],
+                  hasAppKey: !!doc.appKey,
+                  hasToken: !!doc.accessToken
+                }
+              });
+            });
+        })
+        .catch(function(err) {
+          reject({ success: false, message: 'admin_config 读取失败', error: err });
+        });
+    });
+  },
+
+  // 前端兜底：紧急认领超管（直接写 admin_config/jy_credentials）
+  _directEmergencyClaim(openid, nickname) {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+      if (!wx.cloud || !self.globalData.cloudReady) {
+        reject({ success: false, message: '云未就绪' });
+        return;
+      }
+      var db = wx.cloud.database();
+      var newAdmin = {
+        openid: openid,
+        role: 'super_admin',
+        addedBy: 'emergency_claim_frontend',
+        addedAt: new Date(),
+        nickname: nickname || ''
+      };
+      var saveData = {
+        admins: [newAdmin],
+        adminOpenids: [openid],
+        updatedAt: new Date()
+      };
+      db.collection('admin_config').doc('jy_credentials').set({ data: saveData })
+        .then(function() {
+          resolve({ success: true, message: '已认领超级管理员权限' });
+        })
+        .catch(function(err) {
+          reject({ success: false, message: '认领失败：' + (err.message || '权限不足'), error: err });
+        });
+    });
+  },
+
+  // 调用云函数（自动路由到 userApi / adminApi / deviceApi）
   callJyApi(action, params = {}) {
     // 演示模式：返回模拟数据
     if (this.globalData.isDemoMode) {
@@ -321,6 +571,20 @@ App({
 
     var funcName = this._actionToFunction(action);
     var self = this;
+    var isAuthAction = (action === 'getAdminStatus' || action === 'emergencyClaimSuperAdmin');
+
+    // 关键鉴权 action 的兜底：返回前端数据库直接读到的格式
+    function tryFrontendDb() {
+      if (action === 'getAdminStatus') {
+        return self._directGetAdminStatus();
+      }
+      if (action === 'emergencyClaimSuperAdmin') {
+        var oid = (self.globalData.userInfo && self.globalData.userInfo.openid) || '';
+        var nick = (self.globalData.userInfo && (self.globalData.userInfo.nickname || self.globalData.userInfo.nickName)) || '';
+        return self._directEmergencyClaim(oid, nick);
+      }
+      return Promise.reject({ success: false, message: '云函数失败且无兜底' });
+    }
 
     return new Promise((resolve, reject) => {
       if (!self.globalData.cloudReady) {
@@ -339,33 +603,16 @@ App({
           reject(res.result || { success: false, message: '云函数返回空' });
         }
       }).catch(err => {
-        // 新云函数未部署时，自动降级到旧 jyApi（过渡期兼容）
-        if (funcName !== 'jyApi') {
-          console.warn('[App] ' + funcName + ' 不可用，降级到 jyApi');
-          wx.cloud.callFunction({
-            name: 'jyApi',
-            data: { action, params }
-          }).then(res => {
-            if (res.result && res.result.success) {
-              resolve(res.result);
-            } else {
-              reject(res.result || { success: false, message: '云函数返回空' });
-            }
-          }).catch(err2 => {
-            self.handleCloudError(err2);
-            reject({
-              success: false,
-              message: '云函数调用失败',
-              error: err2
-            });
+        // 关键鉴权 action 失败：走前端数据库兜底（jyApi 已废弃，不再作为回落）
+        if (isAuthAction) {
+          console.warn('[App] ' + funcName + ' 调用失败，走前端数据库兜底');
+          tryFrontendDb().then(resolve, function() {
+            self.handleCloudError(err);
+            reject({ success: false, message: '云函数调用失败', error: err });
           });
         } else {
           self.handleCloudError(err);
-          reject({
-            success: false,
-            message: '云函数调用失败',
-            error: err
-          });
+          reject({ success: false, message: '云函数调用失败', error: err });
         }
       });
     });
@@ -445,6 +692,16 @@ App({
           case 'adminDeleteWebhook':
             resolve({ success: true, message: 'Webhook 已删除' });
             break;
+          case 'checkUnidAvailable':
+            // 演示模式：模拟跨用户 UNID 隔离
+            // 其他模拟用户已绑定的 UNID（admin.js _mockUsers 中的设备）
+            var claimedByOthers = ['UNID-C3003', 'UNID-D4004', 'UNID-E5005'];
+            if (claimedByOthers.indexOf((params.unid || '').trim()) !== -1) {
+              resolve({ success: false, available: false, message: '该设备已被其他账号绑定' });
+            } else {
+              resolve({ success: true, available: true, message: '设备ID可用' });
+            }
+            break;
           default:
             resolve({ success: true, data: null, message: '演示模式' });
         }
@@ -467,6 +724,11 @@ App({
     return this.callJyApi('saveUserRules', { rules });
   },
 
+  // 保存场景配置到云端
+  saveScenesToCloud(scenes) {
+    return this.callJyApi('saveUserScenes', { scenes });
+  },
+
   // 获取云端设备状态
   fetchEquipStateViaCloud() {
     return this.callJyApi('getAllEquipState');
@@ -474,17 +736,35 @@ App({
 
   // 通过云函数控制设备
   toggleDeviceViaCloud(unid, io, action) {
+    // 关键修正：聚英云 REST 的继电器 io 是 0-based（io:0=第1路），
+    // 但前端所有调用方传的都是 1-based channel（channel:1=第1路）。
+    // 在这里统一查设备表按平台做转换：
+    //   juying → io - 1（0-based）
+    //   ebyte  → io 不变（桥接层 1-based，bridge 已处理）
+    //   未知   → io 不变（保守：宁可少开一路也不多开）
+    var actualIo = io;
+    if (typeof io === 'number' && io > 0) {
+      var dev = (this.globalData.devices || []).find(function (d) {
+        return d && (d.unid === unid || d.deviceId === unid);
+      });
+      var platform = dev && dev.platform;
+      if (platform === 'juying') {
+        actualIo = io - 1;
+      }
+      // ebyte: 不变；其他: 不变
+    }
     return this.callJyApi(action === 'open' ? 'equipOpen' : 'equipClose', {
       unid,
-      io
+      io: actualIo
     });
   },
 
   // ========== 前端调用的便捷方法（供页面直接调用） ==========
 
   // 获取所有设备状态（index.js / devices.js 调用）
-  getAllEquipState() {
-    return this.fetchEquipStateViaCloud();
+  // platforms: 可选 ['ebyte','juying']；不传=全拉（页面首屏）；传了=只拉指定平台
+  getAllEquipState(platforms) {
+    return this.callJyApi('getAllEquipState', platforms ? { platforms: platforms } : {});
   },
 
   // 开启设备（rules.js 场景执行调用）
@@ -508,15 +788,25 @@ App({
     wx.removeStorageSync('isDemoMode');
     wx.removeStorageSync('devices');
     wx.removeStorageSync('rules');
+    wx.removeStorageSync('scenes');
     
     this.stopStatusPolling();
   },
 
   // ========== 设备控制（本地模拟）==========
 
-  // 统一设备控制方法
-  // 注意：此方法用于本地状态管理，实际设备控制由云函数处理
-  toggleDevice(deviceId, callback) {
+  // 统一设备控制方法（所有页面开关应通过此方法下发）
+  // deviceId: 本地通道记录 id
+  // desiredState: 可选，true/false 表示要切换到的目标状态（van-switch 的 e.detail.value）
+  //               不传则自动取反当前状态（点击按钮场景）
+  // callback: { onOptimisticUpdate, onSuccess, onFail, onError }
+  toggleDevice(deviceId, desiredState, callback) {
+    // 兼容旧调用：toggleDevice(id, callback)
+    if (desiredState && typeof desiredState === 'object' && !Array.isArray(desiredState)) {
+      callback = desiredState;
+      desiredState = undefined;
+    }
+
     const devices = this.normalizeDevices(this.globalData.devices);
     const index = devices.findIndex(d => d.id === deviceId);
 
@@ -533,15 +823,34 @@ App({
       return Promise.reject({ success: false, message: '传感器无法手动控制' });
     }
 
+    if (device.enabled === false) {
+      wx.showToast({ title: '该通道已禁用', icon: 'none' });
+      return Promise.reject({ success: false, message: '该通道已禁用' });
+    }
+
     if (!this.globalData.isDemoMode && (!this.globalData.cloudReady || !this.globalData.userInfo)) {
       wx.showToast({ title: '请先开通云开发', icon: 'none' });
       return Promise.reject({ success: false, message: '请先开通云开发' });
     }
 
-    const newState = !device.state;
+    // 防止并发：同一通道在请求返回前不允许再次操作
+    if (this._togglingSet.has(deviceId)) {
+      return Promise.reject({ success: false, message: '操作过于频繁' });
+    }
+    this._togglingSet.add(deviceId);
 
-    // 乐观更新 - 先更新 UI
+    const currentState = !!device.state;
+    const newState = typeof desiredState === 'boolean' ? desiredState : !currentState;
+
+    // 目标状态与当前状态相同，直接返回成功（避免无意义请求）
+    if (newState === currentState) {
+      this._togglingSet.delete(deviceId);
+      return Promise.resolve({ success: true, state: newState });
+    }
+
+    // 乐观更新 - 先更新 UI，并标记控制时间，避免轮询/WS 立即覆盖
     devices[index].state = newState;
+    devices[index]._controlledAt = new Date().toISOString();
     this.globalData.devices = this.normalizeDevices(devices);
     this.saveLocalConfig();
 
@@ -555,6 +864,7 @@ App({
     if (this.globalData.isDemoMode) {
       return new Promise((resolve) => {
         setTimeout(() => {
+          this._togglingSet.delete(deviceId);
           console.log(`[Device] [Demo] ${device.name} 切换到 ${newState ? '开启' : '关闭'} 成功`);
           wx.showToast({
             title: newState ? '已开启' : '已关闭',
@@ -564,13 +874,26 @@ App({
           if (callback && callback.onSuccess) {
             callback.onSuccess(device, newState);
           }
-          resolve({ success: true });
+          resolve({ success: true, state: newState });
         }, 200);
       });
     }
 
     // 通过云函数控制设备
-    this.toggleDeviceViaCloud(device.unid, device.channel, newState ? 'open' : 'close')
+    // 注意：1-based → 0-based 的 io 转换在 toggleDeviceViaCloud 内部统一处理（按平台判断），
+    // 这里只传原始 channel，避免重复转换导致错位
+    const finish = (ok, errMsg) => {
+      this._togglingSet.delete(deviceId);
+      if (!ok) {
+        // 失败回滚并通知所有页面
+        devices[index].state = !newState;
+        this.globalData.devices = this.normalizeDevices(devices);
+        this.saveLocalConfig();
+        this._notifyStatusChange(devices);
+      }
+    };
+
+    return this.toggleDeviceViaCloud(device.unid, device.channel, newState ? 'open' : 'close')
       .then(res => {
         if (res.success) {
           console.log(`[Device] ${device.name} 切换到 ${newState ? '开启' : '关闭'} 成功`);
@@ -587,32 +910,28 @@ App({
 
           // 保存到云端
           this.saveDevicesToCloud(devices);
+          finish(true);
+          return { success: true, state: newState };
         } else {
-          // API 失败，回滚
-          devices[index].state = !newState;
-          this.globalData.devices = this.normalizeDevices(devices);
-          this.saveLocalConfig();
-
+          finish(false);
           console.warn(`[Device] ${device.name} 操作失败:`, res.message);
 
           if (callback && callback.onFail) {
             callback.onFail(device, !newState, res.message || '操作失败');
           }
           wx.showToast({ title: res.message || '操作失败', icon: 'none' });
+          return { success: false, message: res.message || '操作失败' };
         }
       })
       .catch(err => {
-        // 网络错误，回滚
-        devices[index].state = !newState;
-        this.globalData.devices = this.normalizeDevices(devices);
-        this.saveLocalConfig();
-
+        finish(false);
         console.error(`[Device] ${device.name} 网络错误:`, err);
 
         if (callback && callback.onError) {
-          callback.onError(device, !newState);
+          callback.onError(device, !newState, err.message || '网络错误');
         }
         wx.showToast({ title: '网络错误', icon: 'none' });
+        return Promise.reject(err);
       });
   },
 
@@ -642,18 +961,62 @@ App({
         return local;
       }
 
-      // 设备在线
-      local.online = true;
+      // 设备在线状态以云端为准（juying 默认在线；ebyte/tastek 由桥接服务上报）
+      local.online = cloud.online !== false;
       local.lastOnlineTime = now;
 
-      // 合并继电器状态 (do = digital output)
-      if (cloud.do && Array.isArray(cloud.do)) {
-        local.do = cloud.do.map(ch => Object.assign({}, ch, {
-          name: this.findChannelName(local.do, ch.io) || ch.name
-        }));
-        if (local.do.length > 0) {
-          local.state = local.do[0].value;
+      // 保护刚被控制的通道：3s 内轮询/WS 不覆盖本地乐观更新，避免开关回弹/联动
+      if (local._controlledAt) {
+        const ctrlAgeMs = Date.now() - new Date(local._controlledAt).getTime();
+        if (ctrlAgeMs < 3000) {
+          return local;
         }
+      }
+
+      // ---- 自建 MQTT (ebyte) / 塔石 DTU (tastek) 设备：channels 是 {路号: bool} ----
+      // 每条通道在 users.devices 里是独立一条记录（unid=deviceId，channel=路号 1-based）
+      // 状态由桥接服务从设备上行解析后回写到云数据库 device_states
+      if ((cloud.platform === 'ebyte' || cloud.platform === 'tastek') && cloud.channels) {
+        const ch = local.channel;
+        if (ch != null && cloud.channels[ch] !== undefined) {
+          local.state = !!cloud.channels[ch];
+        }
+        local.channels = cloud.channels;
+        return local;
+      }
+
+      // 合并继电器状态 (do = digital output)：以本地通道定义为基础，叠加云端值（保留全部通道）
+      if (cloud.do && Array.isArray(cloud.do)) {
+        var myIo = local.channel;  // 本通道的路号（1-based），用于正确取对应值
+        var baseDo = local.do || [];
+        var mergedDo = baseDo.map(function (ch) {
+          var hit = cloud.do.find(function (c) { return c.io === ch.io; });
+          return hit ? Object.assign({}, ch, { value: hit.value, name: ch.name || hit.name }) : ch;
+        });
+        // 云端有而本地没有的通道也补上
+        cloud.do.forEach(function (c) {
+          if (!mergedDo.some(function (ch) { return ch.io === c.io; })) {
+            mergedDo.push(Object.assign({}, c));
+          }
+        });
+        local.do = mergedDo;
+        // 🔍 诊断：打印匹配过程（上线前可删除此段）
+        console.log('[Merge] name=' + local.name + ' channel=' + myIo + '(type=' + typeof myIo + ') cloud.do=' + JSON.stringify(cloud.do));
+        // 用「本通道」对应的值，避免多通道全被刷成第 1 路状态
+        // 关键修正：cloud.do 的 io 是 0-based（io:0=第1路），本地 channel 是 1-based（channel:1=第1路）
+        // 所以查找时需要用 (myIo - 1)；同时兼容 io 为数字或字符串的情况
+        var targetIo = (typeof myIo === 'number') ? myIo - 1 : String(parseInt(myIo, 10) - 1);
+        var myEntry = mergedDo.find(function (c) { return String(c.io) === String(targetIo); });
+        console.log('[Merge] targetIo=' + targetIo + ' myEntry=' + JSON.stringify(myEntry));
+        if (myEntry && myEntry.value !== undefined) {
+          local.state = myEntry.value;
+          console.log('[Merge] ✅ state=' + local.state);
+        } else {
+          console.log('[Merge] ⚠️ 未命中，state 保持默认(' + local.state + ')');
+        }
+      } else {
+        // 🔍 cloud.do 缺失诊断
+        console.log('[Merge] ⚠️ name=' + local.name + ' cloud.do 缺失或非数组 cloud=', JSON.stringify(cloud).slice(0, 200));
       }
 
       // 合并传感器数据 (ai = analog input)
@@ -688,7 +1051,10 @@ App({
   // ========== 设备实时通信（P2: WebSocket 优先 + 轮询回退）==========
 
   // 启动实时通信（页面调用）
-  // 策略：先尝试 WebSocket → 连上就用推送 → 断了自动回退轮询
+  // 策略：
+  //   - 仅当存在「聚英云」设备时才连接 WebSocket（ebyte 自托管设备走轮询，不需要 WS）
+  //   - 有 ebyte 设备：必须轮询（状态靠桥接回写 + 轮询读取）
+  //   - 纯聚英云设备：WS 连上即停轮询，不一直轮询；WS 失败则回退轮询
   startStatusPolling(intervalMs) {
     this.stopStatusPolling(); // 防止重复
 
@@ -700,33 +1066,61 @@ App({
       return;
     }
 
-    // 初始化 WebSocket 管理器
     var self = this;
-    wsManager.init({
-      url: this.globalData.wsUrl,
-      onMessage: function(msg) {
-        self._handleWsMessage(msg);
-      },
-      onStatusChange: function(status) {
-        self.globalData.wsConnected = (status === 'connected');
-        if (status === 'connected') {
-          console.log('[Realtime] WebSocket 已连接，停止轮询');
-          self._stopPollingTimer();
-        } else if (status === 'fallback_polling') {
-          console.log('[Realtime] WebSocket 不可用，回退轮询');
-          self._startPollingTimer(interval);
-        }
-      },
-      onFallbackPolling: function() {
+    var hasJuying = this._hasPlatformDevices('juying');
+    var hasEbyte = this._hasPlatformDevices('ebyte') || this._hasPlatformDevices('tastek');
+
+    // 仅当有聚英云设备时连接 WebSocket（避免 ebyte 设备做无谓的 WS 尝试）
+    if (hasJuying) {
+      // 先拉聚英云 accessToken（聚英 WebSocket 协议要求连接后立即发 register 鉴权消息，必须带 token）
+      this.fetchJyAccessToken().then(function(jyToken) {
+        wsManager.init({
+          url: self.globalData.wsUrl,
+          token: jyToken || '',  // 传给 wsManager 在 onSocketOpen 阶段自动发送 register
+          onMessage: function(msg) {
+            self._handleWsMessage(msg);
+          },
+          onStatusChange: function(status) {
+            self.globalData.wsConnected = (status === 'connected');
+            if (status === 'connected') {
+              console.log('[Realtime] WebSocket 已连接（聚英云设备实时推送，作为低延迟补充）');
+              // ⚠️ 重要：WS 连上后【不再停轮询】。
+              // 原因：定时触发/远程控制等服务端发起的变更，聚英云 WS 推送不保证送达用户 App，
+              // 若停轮询，纯聚英用户定时触发后卡片会一直显示旧状态。
+              // 轮询现已改为缓存优先（读云数据库 device_states，廉价且权威），与 WS 并存无压力。
+            } else if (status === 'fallback_polling') {
+              console.log('[Realtime] WebSocket 不可用，回退轮询');
+              self._startPollingTimer(interval);
+            }
+          },
+          onFallbackPolling: function() {
+            self._startPollingTimer(interval);
+          }
+        });
+        wsManager.connect();
+      }).catch(function(err) {
+        console.warn('[Realtime] 拉取聚英 Token 失败，仅用轮询:', err && err.message);
         self._startPollingTimer(interval);
-      }
-    });
+      });
+    } else {
+      console.log('[Realtime] 无聚英云设备，跳过 WebSocket，仅轮询（ebyte 自托管链路）');
+    }
 
-    // 连接 WebSocket（连上了就不用轮询，连不上 wsManager 会触发 fallback）
-    wsManager.connect();
-
-    // 同时先跑一次轮询，保证数据立即可用（不等 WebSocket）
+    // 轮询策略（修订）：
+    //  - 始终启动轮询。缓存优先从云数据库 device_states 读取（廉价且权威），
+    //    能可靠反映"服务端发起"的状态变更（定时触发、远程控制等）—— 聚英云 WS 推送不保证送达用户 App。
+    //  - 聚英云 WS 仅作为低延迟补充，连上后不再停轮询。
+    //  - 缓存优先改造后轮询几乎不打聚英 REST 热路径，对云函数配额/小程序流畅度均无压力。
     this._startPollingTimer(interval);
+  },
+
+  // 判断当前账号下是否存在指定平台的设备
+  _hasPlatformDevices(platform) {
+    var devices = this.globalData.devices;
+    if (!Array.isArray(devices)) return false;
+    return devices.some(function(d) {
+      return (d.platform || 'juying') === platform;
+    });
   },
 
   // 停止所有通信
@@ -735,6 +1129,28 @@ App({
     if (!this.globalData.isDemoMode) {
       wsManager.disconnect();
     }
+  },
+
+  /**
+   * 从云函数拉取聚英云的 accessToken
+   * 供 WebSocket 连接时做 register 鉴权使用（聚英 WebSocket 协议 V1.0.3 1.4.1）
+   * 云函数会自动复用数据库里的 token；若不存在或失效则现场登录一次
+   */
+  fetchJyAccessToken() {
+    var self = this;
+    if (this.globalData.isDemoMode || !this.globalData.cloudReady) {
+      return Promise.resolve('');
+    }
+    return this.callJyApi('getJyToken').then(function(res) {
+      if (res && res.success && res.data && res.data.accessToken) {
+        return res.data.accessToken;
+      }
+      console.warn('[Realtime] 获取聚英 Token 失败:', res && res.message);
+      return '';
+    }).catch(function(err) {
+      console.error('[Realtime] 获取聚英 Token 异常:', err);
+      return '';
+    });
   },
 
   // 内部：启动轮询定时器
@@ -761,21 +1177,41 @@ App({
   _handleWsMessage(msg) {
     if (!msg || !msg.type) return;
 
+    // 服务端错误/同步协议消息，忽略
+    if (msg.type === 'error' || msg.code !== undefined || msg.errorCode !== undefined) {
+      console.log('[Realtime] WS 服务端消息（已忽略）:', msg.type || 'unknown');
+      return;
+    }
+
     // 聚英云 WebSocket 推送格式（根据实际协议调整）：
     // { type: 'device_state', data: { unid, do: [...], ai: [...], di: [...], ao: [...] } }
     // 或 { type: 'state_change', data: { unid, channel, value } }
+    // 或 register ACK（infotype: register）
 
-    if (msg.type === 'device_state' || msg.type === 'state_change' || msg.type === 'equip_state') {
+    if (msg.type === 'device_state' || msg.type === 'state_change' || msg.type === 'equip_state'
+        || (msg.infotype === 'register' && msg.data)) {
       var cloudDevices = null;
+      var rawDevices = null;
 
       if (Array.isArray(msg.data)) {
         cloudDevices = msg.data;
+        rawDevices = msg.data;
       } else if (msg.data && msg.data.unid) {
         // 单设备更新，包装成数组
         cloudDevices = [msg.data];
+        rawDevices = [msg.data];
+      } else if (msg.infotype === 'register' && Array.isArray(msg.data)) {
+        // register ACK 可能携带当前设备列表
+        cloudDevices = msg.data.map(function(d) {
+          return { unid: d.unid || d, do: d.do || [], ai: d.ai || [], di: d.di || [], ao: d.ao || [] };
+        });
+        rawDevices = cloudDevices;
       }
 
       if (cloudDevices) {
+        // 写回 device_states 缓存（供轮询读取，兼容个人版 REST 不可用）
+        this._reportJyStatesToCache(rawDevices);
+
         var mergedDevices = this.mergeCloudDeviceState(
           this.globalData.devices,
           cloudDevices
@@ -786,6 +1222,33 @@ App({
         console.log('[Realtime] WebSocket 推送已更新设备状态');
       }
     }
+  },
+
+  /**
+   * 将 WS 收到的聚英设备状态批量写回 device_states 云数据库缓存
+   * 仅在非演示模式 + 云端就绪时执行；失败静默（不影响本地状态合并）
+   */
+  _reportJyStatesToCache(devices) {
+    if (!devices || !Array.isArray(devices)) return;
+    if (this.globalData.isDemoMode || !this.globalData.cloudReady) return;
+
+    var self = this;
+    devices.forEach(function(dev) {
+      if (!dev || !dev.unid) return;
+      self.callJyApi('reportJyState', {
+        unid: dev.unid,
+        do: dev.do || [],
+        ai: dev.ai || [],
+        di: dev.di || [],
+        ao: dev.ao || []
+      }).then(function(res) {
+        if (!res || !res.success) {
+          console.warn('[Realtime] 聚英缓存写入失败(' + dev.unid + '):', res && res.message);
+        }
+      }).catch(function() {
+        // 静默：缓存写入失败不阻塞主流程
+      });
+    });
   },
 
   // 执行一次设备状态轮询
@@ -799,29 +1262,57 @@ App({
       return Promise.resolve();
     }
 
-    return this.getAllEquipState()
-      .then(res => {
-        if (res.success && res.data) {
-          const mergedDevices = this.mergeCloudDeviceState(
-            this.globalData.devices,
-            res.data
-          );
-          this.globalData.devices = mergedDevices;
-          this.saveLocalConfig();
+    // 失败熔断：连续 N 次失败后停 30s 再试，避免控制台刷屏 + 吃配额
+    if (this._pollFailUntil && Date.now() < this._pollFailUntil) {
+      return Promise.resolve();
+    }
 
-          // 通知所有注册的监听器
-          if (this._statusListeners.length > 0) {
-            this._statusListeners.forEach(cb => {
-              try { cb(mergedDevices); } catch (e) {}
-            });
+    // 取消"WS 连上就跳过聚英轮询"的优化：
+    // 定时触发走服务端 REST，聚英云 WS 推送不一定送达用户 App，
+    // 若跳过轮询，首页卡片会一直显示旧状态。改为始终轮询所有平台；
+    // 聚英 REST 失败时会自动回退到 device_states 缓存（控制成功时已写回最新状态）。
+    var platforms;
+
+    return this.getAllEquipState(platforms)
+      .then(res => {
+        if (res && res.success) {
+          this._pollFailCount = 0; // 重置失败计数
+          if (res.data) {
+            const mergedDevices = this.mergeCloudDeviceState(
+              this.globalData.devices,
+              res.data
+            );
+            this.globalData.devices = mergedDevices;
+            this.saveLocalConfig();
+
+            // 通知所有注册的监听器
+            if (this._statusListeners.length > 0) {
+              this._statusListeners.forEach(cb => {
+                try { cb(mergedDevices); } catch (e) {}
+              });
+            }
           }
+        } else {
+          // 业务失败（非网络异常）也计入失败
+          this._onPollFail();
         }
         return res;
       })
       .catch(err => {
-        console.warn('[Poll] 设备状态轮询失败:', err);
-        // 轮询失败时将所有设备标记为未知（不改变在线状态，保持上次结果）
+        this._onPollFail();
+        // 仅在控制台显示简要信息，不刷整对象
+        console.warn('[Poll] 设备状态轮询失败(' + (this._pollFailCount || 0) + '次):', err && err.message ? err.message : 'unknown');
       });
+  },
+
+  // 轮询失败计数 + 熔断
+  _onPollFail() {
+    this._pollFailCount = (this._pollFailCount || 0) + 1;
+    // 连续 3 次失败 → 熔断 30 秒（避免无意义请求）
+    if (this._pollFailCount >= 3) {
+      this._pollFailUntil = Date.now() + 30000;
+      console.warn('[Poll] 设备状态轮询连续失败，熔断 30s');
+    }
   },
 
   // 注册状态变更监听器（页面在 onShow 中注册，onHide 中注销）

@@ -7,8 +7,12 @@
 const PlatformAdapter = require('./platformAdapter');
 const axios = require('axios');
 
-// 聚英云 API 基础地址（唯一存在的地方）
-const JY_BASE_URL = 'https://oauthapi.iot02.com/api/v1';
+// 聚英云 API 地址（按官方文档拆分两个 host）：
+// - 认证（login-app / refresh）：oauthapi.iot02.com
+// - 设备读写 / 控制（equip-read / equip-opr）：openapi.iot02.com
+//   注意：所有设备数据接口打在 oauthapi 上会返回 404 FAIL（之前的根因）。
+const JY_AUTH_URL = 'https://oauthapi.iot02.com/api/v1';
+const JY_API_URL = 'https://openapi.iot02.com/api/v1';
 
 // HTTP 请求封装
 async function httpRequest(url, method, data, headers) {
@@ -56,27 +60,32 @@ class JuyingAdapter extends PlatformAdapter {
   constructor(config) {
     super(config);
     this.platformName = 'juying';
-    this.baseUrl = JY_BASE_URL;
+    this.baseUrl = JY_API_URL; // 设备数据/控制接口走 openapi
   }
 
   /**
    * 登录聚英云获取 token
    */
   async login() {
+    // 构建登录参数（AppSecretKey 聚英云校验"不能为空"但不验证内容，
+    // 个人版不提供此字段时，用 appSecret 作为默认值）
+    var effectiveSecretKey = this.config.appSecretKey || this.config.appSecret;
+    // clientType 按聚英二次开发文档 1.4.1 节固定为 'svr'
     const result = await httpRequest(
-      this.baseUrl + '/user/login-app',
+      JY_AUTH_URL + '/user/login-app',
       'POST',
       {
         appKey: this.config.appKey,
         appSecret: this.config.appSecret,
-        appSecretKey: this.config.appSecretKey,
-        clientType: 'miniprogram'
+        appSecretKey: effectiveSecretKey,
+        clientType: 'svr'
       }
     );
 
     if (result.success && result.data && result.data.success) {
       const data = result.data.data || {};
-      this.accessToken = data.accessToken || data.accesstoken || '';
+      // 文档示例字段全小写 'accesstoken'，兼容驼峰命名
+      this.accessToken = data.accesstoken || data.accessToken || '';
       this.refreshToken = data.refreshToken || '';
       return {
         success: true,
@@ -100,7 +109,7 @@ class JuyingAdapter extends PlatformAdapter {
     }
 
     const result = await httpRequest(
-      this.baseUrl + '/user/refresh',
+      JY_AUTH_URL + '/user/refresh',
       'POST',
       this.refreshToken
     );

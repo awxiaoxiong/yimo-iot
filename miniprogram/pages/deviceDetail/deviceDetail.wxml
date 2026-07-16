@@ -1,187 +1,309 @@
 <view class="page">
-  <view class="device-hero" style="background: linear-gradient(135deg, {{device.style.color || '#6366f1'}} 0%, {{device.style.color || '#6366f1'}}cc 100%);">
-    <view class="hero-bg"></view>
-    
-    <view class="nav-bar">
-      <view class="nav-btn" bindtap="onBack">
-        <text class="nav-icon">‹</text>
-      </view>
-      <text class="nav-title">设备详情</text>
-      <view class="nav-btn" bindtap="onEdit">
-        <text class="nav-icon-sm">✏️</text>
-      </view>
-    </view>
+  <view class="main-wrap">
 
-    <view class="device-info">
-      <view class="device-icon-wrap">
-        <text class="device-icon">{{device.icon || '🔌'}}</text>
-        <view class="device-glow"></view>
+    <!-- 顶部导航栏 -->
+    <van-nav-bar
+      title="设备详情"
+      left-arrow
+      bind:click-left="onBack"
+      safe-area-inset-top
+      placeholder
+      fixed
+    >
+      <view slot="right" class="nav-edit-slot" bindtap="onOpenInfoEditor">
+        <van-icon name="edit" size="18px" color="#007AFF" />
       </view>
-      <text class="device-name">{{device.name}}</text>
-      <view class="device-status">
-        <view class="status-indicator {{device.state ? 'on' : ''}}">
-          <view class="status-dot"></view>
-          <view class="status-pulse" wx:if="{{device.state}}"></view>
+    </van-nav-bar>
+
+    <!-- 设备基本信息卡片 -->
+    <view class="device-info-card">
+      <view class="device-info-top">
+        <view class="device-icon-box">
+          <text class="device-icon">{{isMultiChannel ? '📦' : (device.icon || '🔌')}}</text>
         </view>
-        <text class="status-text">{{device.state ? '运行中' : '已关闭'}}</text>
+        <view class="device-info-text">
+          <text class="device-name">{{isMultiChannel ? deviceName : device.name}}</text>
+          <view class="device-meta">
+            <view class="status-dot {{device.state ? 'online' : 'offline'}}"></view>
+            <text class="status-text">{{device.state ? (isMultiChannel ? (onCount + '/' + totalChannels + ' 路开启') : '运行中') : '已关闭'}}</text>
+          </view>
+          <text class="device-id" wx:if="{{isMultiChannel}}">IMEI: {{deviceUnid}}</text>
+        </view>
       </view>
     </view>
-  </view>
 
-  <view class="page-content">
-    <view class="control-card">
+    <!-- 通道控制卡片 -->
+    <view class="section-card" wx:if="{{isMultiChannel}}">
       <view class="card-header">
-        <view class="header-dot"></view>
-        <text class="card-title">{{device.type === 'sensor' ? '实时读数' : '设备控制'}}</text>
+        <view class="header-title">
+          <view class="title-bar"></view>
+          <text>通道控制 ({{totalChannels}} 路)</text>
+        </view>
+      </view>
+      <view class="channel-list">
+        <view
+          wx:for="{{channels}}" wx:for-item="ch" wx:key="id"
+          class="channel-item {{ch.state ? 'on' : ''}} {{!ch.online ? 'offline' : ''}}"
+        >
+          <view class="ch-left">
+            <view class="ch-num">CH {{ch.channel || 1}}</view>
+            <text class="ch-icon">{{ch.icon || '🔌'}}</text>
+            <view class="ch-info">
+              <text class="ch-name">{{ch.name}}</text>
+              <text class="ch-type">类型: {{ch.type === 'sensor' ? '传感' : '开关'}}</text>
+            </view>
+          </view>
+          <view class="ch-right">
+            <block wx:if="{{ch.type === 'sensor'}}">
+              <text class="ch-value">{{ch.value}}{{ch.unit}}</text>
+            </block>
+            <block wx:else>
+              <text class="ch-status {{ch.state ? 'on' : 'off'}}">
+                {{!ch.online ? '离线' : ch.state ? '开' : '关'}}
+              </text>
+              <van-switch
+                checked="{{ch.state}}"
+                disabled="{{!ch.online}}"
+                size="20px"
+                data-id="{{ch.id}}"
+                bind:change="onToggleChannel"
+              />
+            </block>
+              <view class="ch-paint" catchtap="onOpenStyleEditor" data-id="{{ch.id}}">
+                <text class="ch-paint-icon">🎨</text>
+              </view>
+              <view class="ch-edit" catchtap="onOpenChannelEditor" data-id="{{ch.id}}">
+                <text class="ch-edit-icon">✎</text>
+              </view>
+              <view class="ch-del" catchtap="onDeleteChannel" data-id="{{ch.id}}">
+                <text class="ch-del-icon">✕</text>
+              </view>
+          </view>
+        </view>
+      </view>
+      <view class="add-channel-btn" bindtap="onAddChannel">
+        <text class="add-icon">＋</text>
+        <text class="add-text">添加通道</text>
+      </view>
+    </view>
+
+    <!-- 单通道控制 -->
+    <view class="section-card" wx:else>
+      <view class="card-header">
+        <view class="header-title">
+          <view class="title-bar"></view>
+          <text>{{device.type === 'sensor' ? '实时读数' : '设备控制'}}</text>
+        </view>
       </view>
 
-      <!-- 传感器读数面板 -->
-      <view class="sensor-panel" wx:if="{{device.type === 'sensor'}}">
-        <view class="sensor-display" style="background: linear-gradient(135deg, {{device.style.color || '#13c2c2'}} 0%, {{device.style.color || '#13c2c2'}}cc 100%);">
-          <view class="sensor-display-icon">{{device.icon || '📊'}}</view>
-          <view class="sensor-display-value">
+      <view class="single-control" wx:if="{{device.type === 'sensor'}}">
+        <view class="sensor-display">
+          <text class="sensor-icon">{{device.icon || '📊'}}</text>
+          <view class="sensor-value-row">
             <text class="sensor-num">{{device.value !== undefined ? device.value : '--'}}</text>
             <text class="sensor-unit">{{device.unit || ''}}</text>
           </view>
-          <view class="sensor-display-status">
-            <view class="status-indicator {{device.online ? 'on' : ''}}">
-              <view class="status-dot"></view>
-            </view>
-            <text class="sensor-status-text">{{device.online ? '在线监测中' : '设备离线'}}</text>
+          <view class="sensor-status">
+            <view class="status-dot {{device.online ? 'online' : 'offline'}}"></view>
+            <text>{{device.online ? '在线监测中' : '设备离线'}}</text>
           </view>
         </view>
-
-        <!-- 模拟输入通道列表 -->
-        <view class="ai-channels" wx:if="{{device.ai && device.ai.length > 0}}">
-          <view class="ai-channel" wx:for="{{device.ai}}" wx:key="io">
-            <view class="ai-channel-header">
-              <text class="ai-channel-name">{{item.name || ('通道' + item.io)}}</text>
-              <text class="ai-channel-io">IO:{{item.io}}</text>
-            </view>
-            <view class="ai-channel-value">
-              <text class="ai-num">{{item.value}}</text>
-              <text class="ai-unit">{{item.unit || device.unit || ''}}</text>
-            </view>
-          </view>
-        </view>
-
         <text class="control-hint">传感器数据自动采集，无需手动操作</text>
       </view>
 
-      <!-- 开关设备控制 -->
-      <view class="slider-control" wx:elif="{{device.style.type === 'slider'}}">
-        <view class="slider-track" bindtap="onToggle">
-          <view class="slider-fill {{device.state ? 'on' : ''}}" 
-                style="width: {{device.state ? '100%' : '0%'}}; background: linear-gradient(135deg, {{device.style.color || '#6366f1'}} 0%, {{device.style.color || '#6366f1'}}cc 100%);"></view>
-          <view class="slider-thumb {{device.state ? 'on' : ''}}"
-                style="left: {{device.state ? 'calc(100% - 80rpx)' : '8rpx'}};">
-          </view>
-        </view>
-        <text class="control-hint">{{device.state ? '点击关闭设备' : '点击开启设备'}}</text>
-      </view>
-
-      <view class="button-control" wx:elif="{{device.style.type === 'button'}}">
-        <view class="power-button {{device.state ? 'on' : ''}}" bindtap="onToggle" style="--btn-color: {{device.style.color || '#6366f1'}};">
-          <view class="power-inner">
-            <text class="power-icon">{{device.state ? '⏻' : '⏻'}}</text>
-          </view>
-          <view class="power-ring" wx:if="{{device.state}}"></view>
-        </view>
-        <text class="control-hint">{{device.state ? '点击关闭设备' : '点击开启设备'}}</text>
-      </view>
-
-      <view class="knob-control" wx:else>
-        <view class="knob {{device.state ? 'on' : ''}}" bindtap="onToggle" style="--knob-color: {{device.style.color || '#6366f1'}};">
-          <view class="knob-outer"></view>
-          <view class="knob-inner">
-            <view class="knob-indicator"></view>
-          </view>
+      <view class="single-control" wx:else>
+        <view class="power-btn {{device.state ? 'on' : ''}}" bindtap="onToggle">
+          <text class="power-icon">⏻</text>
         </view>
         <text class="control-hint">{{device.state ? '点击关闭设备' : '点击开启设备'}}</text>
       </view>
     </view>
 
-    <view class="info-card">
+    <!-- 基本信息 -->
+    <view class="section-card">
       <view class="card-header">
-        <view class="header-dot" style="background: #10b981;"></view>
-        <text class="card-title">基本信息</text>
-      </view>
-
-      <view class="info-list">
-        <view class="info-row">
-          <view class="info-label-wrap">
-            <text class="info-icon">📋</text>
-            <text class="info-label">设备类型</text>
-          </view>
-          <text class="info-value">{{typeText}}</text>
+        <view class="header-title">
+          <view class="title-bar"></view>
+          <text>基本信息</text>
         </view>
-
-        <view class="info-row">
-          <view class="info-label-wrap">
-            <text class="info-icon">🔢</text>
-            <text class="info-label">设备UNID</text>
-          </view>
-          <text class="info-value copy" bindtap="onCopyUnid">{{device.unid}}</text>
-        </view>
-
-        <view class="info-row">
-          <view class="info-label-wrap">
-            <text class="info-icon">📡</text>
-            <text class="info-label">通道号</text>
-          </view>
-          <text class="info-value">{{device.channel}}</text>
-        </view>
-
-        <view class="info-row">
-          <view class="info-label-wrap">
-            <text class="info-icon">📁</text>
-            <text class="info-label">分组</text>
-          </view>
-          <text class="info-value">{{device.group || '默认分组'}}</text>
+        <view class="edit-btn" bindtap="onOpenInfoEditor">
+          <text>✏️ 编辑</text>
         </view>
       </view>
+      <van-cell-group border="{{false}}">
+        <van-cell title="设备类型" value="{{isMultiChannel ? '智能电箱' : typeText}}" border="{{true}}" title-style="color: #64748B; font-size: 21.3rpx; font-weight: 500;" value-style="color: #1E293B; font-size: 21.3rpx; font-weight: 700;" />
+        <van-cell title="{{isMultiChannel ? '设备ID' : '设备UNID'}}" value="{{isMultiChannel ? deviceUnid : device.unid}}" border="{{true}}" is-link link-type="navigateTo" bind:click="onCopyUnid" title-style="color: #64748B; font-size: 21.3rpx; font-weight: 500;" value-style="color: #007AFF; font-size: 21.3rpx; font-weight: 700;" />
+        <van-cell wx:if="{{isMultiChannel}}" title="通道数" value="{{totalChannels}} 路 ({{onCount}} 开)" border="{{true}}" title-style="color: #64748B; font-size: 21.3rpx; font-weight: 500;" value-style="color: #1E293B; font-size: 21.3rpx; font-weight: 700;" />
+        <van-cell wx:else title="通道号" value="{{device.channel}}" border="{{true}}" title-style="color: #64748B; font-size: 21.3rpx; font-weight: 500;" value-style="color: #1E293B; font-size: 21.3rpx; font-weight: 700;" />
+        <van-cell title="分组" value="{{device.group || '默认分组'}}" border="{{false}}" title-style="color: #64748B; font-size: 21.3rpx; font-weight: 500;" value-style="color: #1E293B; font-size: 21.3rpx; font-weight: 700;" />
+      </van-cell-group>
     </view>
 
-    <view class="info-card">
-      <view class="card-header">
-        <view class="header-dot" style="background: #f59e0b;"></view>
-        <text class="card-title">外观设置</text>
-      </view>
-
-      <view class="info-list">
-        <view class="info-row">
-          <view class="info-label-wrap">
-            <text class="info-icon">🎯</text>
-            <text class="info-label">图标</text>
-          </view>
-          <text class="info-value">{{device.icon || '🔌'}}</text>
-        </view>
-
-        <view class="info-row">
-          <view class="info-label-wrap">
-            <text class="info-icon">🎛️</text>
-            <text class="info-label">控制样式</text>
-          </view>
-          <text class="info-value">{{styleText}}</text>
-        </view>
-
-        <view class="info-row">
-          <view class="info-label-wrap">
-            <text class="info-icon">🎨</text>
-            <text class="info-label">主题颜色</text>
-          </view>
-          <view class="color-preview">
-            <view class="color-dot" style="background: {{device.style.color}};"></view>
-          </view>
-        </view>
-      </view>
+    <!-- 删除按钮 -->
+    <view class="delete-section">
+      <van-button type="danger" plain block round custom-style="height: 81.6rpx; font-size: 23.8rpx; font-weight: 700;" bind:click="onDelete">
+        🗑️ {{isMultiChannel ? '删除设备(全部' + totalChannels + '路)' : '删除设备'}}
+      </van-button>
     </view>
 
-    <view class="danger-zone">
-      <button class="delete-btn" bindtap="onDelete">
-        <text class="delete-icon">🗑️</text>
-        删除设备
-      </button>
-    </view>
   </view>
+  <view class="bottom-safe"></view>
+
+  <!-- ============ 设备信息编辑面板 ============ -->
+  <van-popup
+    show="{{infoEditorOpen}}"
+    position="bottom"
+    round
+    closeable
+    close-icon="cross"
+    bind:close="onCloseInfoEditor"
+    custom-style="max-height: 80vh; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom);"
+  >
+    <view class="popup-header">
+      <text class="popup-title">{{isMultiChannel ? '编辑设备信息' : '编辑设备'}}</text>
+    </view>
+
+    <view class="editor-form">
+      <view class="field">
+        <text class="field-label">{{isMultiChannel ? '设备名称' : '设备名称'}}</text>
+        <van-field
+          value="{{editDeviceName}}"
+          placeholder="如：客厅配电箱"
+          border="{{false}}"
+          custom-style="background: #F8FAFC; border: 2rpx solid #F1F5F9; border-radius: 13.6rpx; padding: 0 17rpx; height: 64.6rpx; font-size: 23.8rpx;"
+          bind:change="onInfoNameInput"
+        />
+      </view>
+      <view class="field">
+        <text class="field-label">分组</text>
+        <van-field
+          value="{{editGroup}}"
+          placeholder="如：一楼大厅"
+          border="{{false}}"
+          custom-style="background: #F8FAFC; border: 2rpx solid #F1F5F9; border-radius: 13.6rpx; padding: 0 17rpx; height: 64.6rpx; font-size: 23.8rpx;"
+          bind:change="onInfoGroupInput"
+        />
+        <view class="field-tags">
+          <view
+            class="field-tag {{editGroup === g ? 'active' : ''}}"
+            wx:for="{{groupOptions}}" wx:key="g" wx:for-item="g"
+            data-group="{{g}}" bindtap="onInfoGroupSelect"
+          >{{g}}</view>
+        </view>
+      </view>
+
+      <!-- 单通道设备：可同时改图标与主题色 -->
+      <block wx:if="{{!isMultiChannel}}">
+        <view class="style-section-label">图标</view>
+        <view class="icon-grid">
+          <view wx:for="{{iconOptions}}" wx:key="index" class="icon-cell {{chIcon === item ? 'active' : ''}}" catchtap="onPickIcon" data-icon="{{item}}">
+            <text>{{item}}</text>
+          </view>
+        </view>
+        <view class="style-section-label">主题色</view>
+        <view class="color-grid">
+          <view wx:for="{{colorOptions}}" wx:key="index" class="color-dot {{chColor === item ? 'active' : ''}}" style="background-color: {{item}};" catchtap="onPickColor" data-color="{{item}}"></view>
+        </view>
+      </block>
+    </view>
+
+    <view class="popup-save-area">
+      <van-button type="primary" block round custom-style="height: 81.6rpx; font-size: 23.8rpx; font-weight: 800;" bind:click="onSaveInfo">保存</van-button>
+    </view>
+  </van-popup>
+
+  <!-- ============ 通道编辑面板（名称/类型/单位/图标/颜色）============ -->
+  <van-popup
+    show="{{channelEditorOpen}}"
+    position="bottom"
+    round
+    closeable
+    close-icon="cross"
+    bind:close="onCloseChannelEditor"
+    custom-style="max-height: 80vh; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom);"
+  >
+    <view class="popup-header">
+      <text class="popup-title">编辑通道</text>
+    </view>
+
+    <view class="editor-form">
+      <view class="field">
+        <text class="field-label">通道名称</text>
+        <van-field
+          value="{{chEditName}}"
+          placeholder="如：客厅灯"
+          border="{{false}}"
+          custom-style="background: #F8FAFC; border: 2rpx solid #F1F5F9; border-radius: 13.6rpx; padding: 0 17rpx; height: 64.6rpx; font-size: 23.8rpx;"
+          bind:change="onChEditNameInput"
+        />
+      </view>
+      <view class="field">
+        <text class="field-label">类型</text>
+        <view class="type-selector">
+          <view class="type-item {{chEditType === 'switch' ? 'active' : ''}}" bindtap="onChEditTypeSelect" data-type="switch">
+            <text class="type-icon">🔌</text><text class="type-name">开关</text>
+          </view>
+          <view class="type-item {{chEditType === 'sensor' ? 'active' : ''}}" bindtap="onChEditTypeSelect" data-type="sensor">
+            <text class="type-icon">📊</text><text class="type-name">传感器</text>
+          </view>
+          <view class="type-item {{chEditType === 'relay' ? 'active' : ''}}" bindtap="onChEditTypeSelect" data-type="relay">
+            <text class="type-icon">⚡</text><text class="type-name">继电器</text>
+          </view>
+        </view>
+      </view>
+      <view class="field" wx:if="{{chEditType === 'sensor'}}">
+        <text class="field-label">数据单位</text>
+        <picker mode="selector" range="{{unitOptions}}" bindchange="onChEditUnitChange">
+          <view class="unit-picker">
+            <text>{{chEditUnit || '选择单位'}}</text>
+            <text class="unit-arrow">›</text>
+          </view>
+        </picker>
+      </view>
+      <view class="style-section-label">图标</view>
+      <view class="icon-grid">
+        <view wx:for="{{iconOptions}}" wx:key="index" class="icon-cell {{chIcon === item ? 'active' : ''}}" catchtap="onPickIcon" data-icon="{{item}}">
+          <text>{{item}}</text>
+        </view>
+      </view>
+      <view class="style-section-label">主题色</view>
+      <view class="color-grid">
+        <view wx:for="{{colorOptions}}" wx:key="index" class="color-dot {{chColor === item ? 'active' : ''}}" style="background-color: {{item}};" catchtap="onPickColor" data-color="{{item}}"></view>
+      </view>
+    </view>
+
+    <view class="popup-save-area">
+      <van-button type="primary" block round custom-style="height: 81.6rpx; font-size: 23.8rpx; font-weight: 800;" bind:click="onSaveChannel">保存</van-button>
+    </view>
+  </van-popup>
+
+  <!-- ============ 图标/颜色面板（🎨，"带图标版"）============ -->
+  <van-popup
+    show="{{styleEditorOpen}}"
+    position="bottom"
+    round
+    closeable
+    close-icon="cross"
+    bind:close="onCloseStyleEditor"
+    custom-style="max-height: 80vh; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom);"
+  >
+    <view class="popup-header">
+      <text class="popup-title">图标与颜色</text>
+    </view>
+    <view class="editor-form">
+      <view class="style-section-label">图标</view>
+      <view class="icon-grid">
+        <view wx:for="{{iconOptions}}" wx:key="index" class="icon-cell {{styleIcon === item ? 'active' : ''}}" catchtap="onPickStyleIcon" data-icon="{{item}}">
+          <text>{{item}}</text>
+        </view>
+      </view>
+      <view class="style-section-label">主题色</view>
+      <view class="color-grid">
+        <view wx:for="{{colorOptions}}" wx:key="index" class="color-dot {{styleColor === item ? 'active' : ''}}" style="background-color: {{item}};" catchtap="onPickStyleColor" data-color="{{item}}"></view>
+      </view>
+    </view>
+    <view class="popup-save-area">
+      <van-button type="primary" block round custom-style="height: 81.6rpx; font-size: 23.8rpx; font-weight: 800;" bind:click="onSaveStyle">保存</van-button>
+    </view>
+  </van-popup>
 </view>

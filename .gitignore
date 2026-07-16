@@ -12,3 +12,39 @@ $RECYCLE.BIN/
 
 # Node.js
 node_modules/
+
+# 微信小程序
+miniprogram/miniprogram_npm/
+project.private.config.json
+
+# 环境变量与敏感信息
+.env
+.env.local
+.env.*.local
+
+# 日志
+*.log
+logs/
+
+# 编辑器/IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 构建产物
+dist/
+build/
+
+# Docker 镜像与大文件
+*.tar
+*.tar.gz
+self-hosted/images/
+
+# 运行时状态
+self-hosted/bridge/state/*.json
+
+# 缓存
+.mimocode/
+.cache/
+.temp/
